@@ -2,7 +2,6 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import TopBar from "@/components/shared/TopBar";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
 
@@ -20,11 +19,10 @@ export default function RouteAwareChrome({ children }) {
   }
 
   return (
-    <>
-      <TopBar />
+    <div className="public-site-shell">
       <Navbar />
       {children}
       <Footer />
-    </>
+    </div>
   );
 }

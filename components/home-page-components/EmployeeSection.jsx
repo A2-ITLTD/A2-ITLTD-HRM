@@ -59,9 +59,9 @@ export default function EmployeeSection() {
       const q = searchQuery.toLowerCase();
       result = result.filter(
         (m) =>
-          m.name.toLowerCase().includes(q) ||
+          String(m.name || "").toLowerCase().includes(q) ||
           (m.position || "").toLowerCase().includes(q) ||
-          (m.skills || []).some((s) => s.toLowerCase().includes(q)),
+          (m.skills || []).some((s) => String(s).toLowerCase().includes(q)),
       );
     }
 
@@ -82,7 +82,7 @@ export default function EmployeeSection() {
 
   if (loading) {
     return (
-      <section className="py-6 md:py-6 bg-white relative overflow-hidden">
+      <section className="relative overflow-hidden bg-white py-20 sm:py-24">
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16">Loading team...</div>
         </div>
@@ -91,35 +91,31 @@ export default function EmployeeSection() {
   }
 
   return (
-    <section className="py-6 md:py-6 bg-white relative overflow-hidden">
+    <section className="relative overflow-hidden bg-white py-20 sm:py-24">
       <div className="container mx-auto px-4 md:px-6 relative z-10">
         {/* Header */}
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-gradient-to-r from-[#00f0ff]/10 to-[#0066ff]/10 rounded-full border border-[#00f0ff]/20 backdrop-blur-sm">
-            <Sparkles className="w-4 h-4 text-[#0c6b72]" />
-            <span className="text-[#0066ff] text-sm font-medium">
-              MEET OUR TEAM
+        <div className="mb-12 text-center">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2">
+            <Sparkles className="h-4 w-4 text-blue-600" />
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+              The people behind the work
             </span>
-            <Sparkles className="w-4 h-4 text-[#00f0ff]" />
           </div>
 
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            <span className="text-black">Our Expert </span>
-            <span className="bg-gradient-to-r from-[#155257] via-[#0066ff] to-[#0066ff] bg-clip-text text-transparent">
-              Team
-            </span>
+          <h2 className="mb-4 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl md:text-5xl">
+            A team that makes things happen.
           </h2>
 
-          <p className="text-lg text-black/80 max-w-2xl mx-auto">
-            Meet our talented team of developers, designers, and tech experts
-            who bring innovation.
+          <p className="mx-auto max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
+            Meet the designers, developers, and digital specialists working
+            together to help our clients move forward.
           </p>
         </div>
 
         {/* Filter & Search */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-14 p-6 bg-gradient-to-r from-[#12121a]/10 to-[#0a0a12]/10 rounded-2xl border border-[#00f0ff]/15">
+        <div className="mb-10 flex flex-col items-center justify-between gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 md:flex-row">
           <div className="flex items-center gap-4">
-            <Filter className="w-5 h-5 text-[#00f0ff]" />
+            <Filter className="h-5 w-5 text-slate-500" />
             <div className="flex flex-wrap gap-2">
               {["all", "developer", "marketing"].map((f) => (
                 <button
@@ -127,8 +123,8 @@ export default function EmployeeSection() {
                   onClick={() => setActiveFilter(f)}
                   className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 ${
                     activeFilter === f
-                      ? "bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-white shadow-lg shadow-[#00f0ff]/25"
-                      : "bg-white text-black border border-[#00f0ff]/20 hover:bg-gradient-to-r hover:from-[#00f0ff]/10 hover:to-[#0066ff]/10 hover:text-[#0066ff] hover:border-[#00f0ff]/40"
+                       ? "bg-blue-700 text-white shadow-sm"
+                       : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                   }`}
                 >
                   {f === "developer" && <Code className="w-4 h-4" />}
@@ -145,25 +141,25 @@ export default function EmployeeSection() {
           </div>
 
           <div className="relative w-full md:w-80">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0066ff]" />
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, position or skills..."
-              className="w-full pl-12 pr-4 py-3 bg-white/80 border border-[#00f0ff]/25 rounded-xl text-black placeholder-black/50 focus:outline-none focus:border-[#00f0ff] focus:ring-2 focus:ring-[#00f0ff]/20 transition-all duration-300"
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
             />
           </div>
         </div>
 
         {/* Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredMembers.map((m) => (
             <div key={m.id} className="group relative">
               <div
                 className={`relative overflow-hidden rounded-2xl border border-gray-200 transition-all duration-500 flex flex-col ${
                   expandedCard === m.id
-                    ? "h-auto shadow-2xl shadow-[#00f0ff]/10 border-[#00f0ff]"
-                    : "h-[500px] shadow-lg hover:shadow-xl hover:shadow-[#00f0ff]/5"
+                    ? "h-auto border-blue-200 shadow-xl shadow-slate-900/5"
+                    : "h-full min-h-[440px] shadow-sm hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/5"
                 }`}
               >
                 {/* Member Number */}
@@ -182,7 +178,7 @@ export default function EmployeeSection() {
                   <img
                     src={m.image}
                     alt={m.name}
-                    className="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-105"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     style={{ objectPosition: "center 25%" }}
                   />
                 </div>
@@ -191,10 +187,10 @@ export default function EmployeeSection() {
                 <div className=" relative p-6 flex-1 flex flex-col">
                   <div className="text-center mb-4">
                     <div
-                      className={`absolute top-2 left-7 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
-                        m.role === "developer"
-                          ? "bg-gradient-to-r from-[#00f0ff]/10 to-[#0066ff]/10 text-[#245b5f] border border-[#00f0ff]/30"
-                          : "bg-gradient-to-r from-[#ff0080]/10 to-[#ff6600]/10 text-[#ff66cc] border border-[#ff66cc]/30"
+                    className={`absolute left-1/2 top-3 -translate-x-1/2 rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 ${
+                      m.role === "developer"
+                        ? "border border-blue-100 bg-blue-50 text-blue-700"
+                        : "border border-violet-100 bg-violet-50 text-violet-700"
                       }`}
                     >
                       {getRoleIcon(m.role)}
@@ -203,7 +199,7 @@ export default function EmployeeSection() {
                     <h3 className="text-xl font-bold text-black mb-1 group-hover:text-[#0066ff] transition-colors mt-4">
                       {m.name}
                     </h3>
-                    <p className="text-[#0066ff]  font-bold">{m.position}</p>
+                    <p className="font-medium text-blue-700">{m.position}</p>
                   </div>
 
                   {/* Description */}
@@ -261,7 +257,7 @@ export default function EmployeeSection() {
                           <span className="text-black font-medium">Skills</span>
                         </div>
                         <div className="flex flex-wrap gap-2 justify-center">
-                          {m.skills.map((s, i) => (
+                          {(m.skills || []).map((s, i) => (
                             <span
                               key={i}
                               className="px-3 py-1.5 text-xs rounded-lg bg-gradient-to-r from-[#00f0ff]/5 to-[#0066ff]/5 border border-[#00f0ff]/20 text-gray-700 hover:border-[#00f0ff] hover:text-[#0066ff] transition-colors cursor-default"
@@ -273,7 +269,7 @@ export default function EmployeeSection() {
                       </div>
 
                       {/* Achievements */}
-                      {m.achievements.length > 0 && (
+                      {(m.achievements || []).length > 0 && (
                         <div>
                           <div className="flex items-center justify-center gap-2 mb-3">
                             <div className="p-1.5 rounded-lg bg-gradient-to-r from-[#00f0ff]/10 to-[#0066ff]/10">
@@ -284,7 +280,7 @@ export default function EmployeeSection() {
                             </span>
                           </div>
                           <div className="space-y-2">
-                            {m.achievements.map((a, i) => (
+                            {(m.achievements || []).map((a, i) => (
                               <div
                                 key={i}
                                 className="flex items-start gap-2 px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border border-gray-200"

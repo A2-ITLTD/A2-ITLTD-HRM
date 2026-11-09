@@ -1,8 +1,164 @@
 @import "tailwindcss";
+@import "../components/hero/DigitalGlobe.css";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+}
+
+.public-site-shell {
+  --site-gutter: 1.5rem;
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-navy: #172033;
+  --brand-light: #f5f7fa;
+  --brand-border: #e2e8f0;
+  --brand-accent: #c6283d;
+}
+
+.public-site-shell > nav,
+.public-site-shell .container,
+.public-site-shell [class*="max-w-7xl"][class*="mx-auto"],
+.public-site-shell [class*="max-w-6xl"][class*="mx-auto"] {
+  padding-inline: var(--site-gutter);
+}
+
+.public-site-shell :is(a, button)[class*="rounded-full"]:not([class*="w-10"]):not([class*="h-10"]) {
+  border-radius: 0.375rem;
+}
+
+.public-site-shell .public-mega-menu {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.public-site-shell .public-mega-menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.public-site-shell .public-mega-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.public-site-shell .public-mega-menu::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #94a3b8;
+  background-clip: content-box;
+}
+
+.public-site-shell .home-hero-navbar > a:first-child img {
+  filter: brightness(0) invert(1);
+}
+
+/* Public-site brand colors: align legacy blue/cyan utility classes with the logo. */
+.public-site-shell :is([class~="bg-[#0066ff]"], [class~="bg-[#006dff]"], [class~="bg-[#00a0ff]"], [class~="bg-[#00f0ff]"], [class~="bg-blue-500"], [class~="bg-blue-600"], [class~="bg-blue-700"], [class~="bg-blue-800"]) {
+  background-color: var(--brand-primary) !important;
+}
+
+.public-site-shell :is([class~="hover:bg-[#0066ff]"], [class~="hover:bg-[#006dff]"], [class~="hover:bg-[#00a0ff]"], [class~="hover:bg-[#00f0ff]"], [class~="hover:bg-blue-500"], [class~="hover:bg-blue-600"], [class~="hover:bg-blue-700"], [class~="hover:bg-blue-800"]):hover {
+  background-color: var(--brand-primary-hover) !important;
+}
+
+.public-site-shell :is([class~="text-[#0066ff]"], [class~="text-[#006dff]"], [class~="text-[#00a0ff]"], [class~="text-[#00f0ff]"], [class~="text-blue-500"], [class~="text-blue-600"], [class~="text-blue-700"]) {
+  color: var(--brand-primary) !important;
+}
+
+.public-site-shell :is([class~="hover:text-[#0066ff]"], [class~="hover:text-[#006dff]"], [class~="hover:text-[#00a0ff]"], [class~="hover:text-[#00f0ff]"], [class~="hover:text-blue-500"], [class~="hover:text-blue-600"], [class~="hover:text-blue-700"]):hover {
+  color: var(--brand-primary-hover) !important;
+}
+
+.public-site-shell :is([class~="bg-[#07111f]"], [class~="bg-[#0b1728]"], [class~="bg-[#0a0a12]"]) {
+  background-color: var(--brand-navy) !important;
+}
+
+.public-site-shell :is([class~="from-[#00f0ff]"], [class~="from-[#0066ff]"], [class~="from-[#006dff]"]) {
+  --tw-gradient-from: var(--brand-primary) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(37 99 235 / 0) var(--tw-gradient-to-position) !important;
+}
+
+.public-site-shell :is([class~="via-[#0066ff]"], [class~="via-[#00a0ff]"]) {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--brand-primary), var(--tw-gradient-to) !important;
+}
+
+.public-site-shell :is([class~="to-[#0066ff]"], [class~="to-[#00a0ff]"], [class~="to-[#00f0ff]"]) {
+  --tw-gradient-to: #60a5fa var(--tw-gradient-to-position) !important;
+}
+
+.public-site-shell :is([class~="bg-[#00f0ff]/10"], [class~="bg-[#0066ff]/10"], [class~="bg-[#00a0ff]/10"], [class~="bg-blue-50"]) {
+  background-color: var(--brand-light) !important;
+}
+
+.public-site-shell :is([class~="border-[#00f0ff]"], [class~="border-[#0066ff]"], [class~="border-[#00a0ff]"]) {
+  border-color: var(--brand-border) !important;
+}
+
+.public-site-shell :is([class~="text-cyan-200"], [class~="text-cyan-300"], [class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-indigo-300"]) {
+  color: #a9cce3 !important;
+}
+
+.public-site-shell :is([class~="bg-cyan-400/10"], [class~="bg-blue-500/10"], [class~="bg-blue-500/15"], [class~="bg-blue-500/20"], [class~="bg-cyan-300/20"]) {
+  background-color: rgb(37 99 235 / 8%) !important;
+}
+
+.public-site-shell :is([class~="border-cyan-300"], [class~="border-cyan-400"], [class~="border-blue-100"], [class~="border-blue-200"]) {
+  border-color: var(--brand-border) !important;
+}
+
+.public-site-shell :is([class~="from-cyan-300"], [class~="from-blue-500"], [class~="from-indigo-500"]) {
+  --tw-gradient-from: var(--brand-primary) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(37 99 235 / 0) var(--tw-gradient-to-position) !important;
+}
+
+.public-site-shell :is([class~="via-blue-300"], [class~="via-blue-500"], [class~="via-indigo-500"]) {
+  --tw-gradient-stops: var(--tw-gradient-from), #3b82f6, var(--tw-gradient-to) !important;
+}
+
+.public-site-shell :is([class~="to-indigo-300"], [class~="to-indigo-500"], [class~="to-blue-500"], [class~="to-blue-600"]) {
+  --tw-gradient-to: #60a5fa var(--tw-gradient-to-position) !important;
+}
+
+.public-site-shell :is(a, button)[class*="from-[#00f0ff]"],
+.public-site-shell :is(a, button)[class*="from-[#0066ff]"],
+.public-site-shell :is(a, button)[class*="from-blue-500"],
+.public-site-shell :is(a, button)[class*="from-cyan-"] {
+  background-image: none !important;
+  background-color: var(--brand-primary) !important;
+}
+
+.public-site-shell :is(a, button)[class*="from-[#00f0ff]"]:hover,
+.public-site-shell :is(a, button)[class*="from-[#0066ff]"]:hover,
+.public-site-shell :is(a, button)[class*="from-blue-500"]:hover,
+.public-site-shell :is(a, button)[class*="from-cyan-"]:hover {
+  background-color: var(--brand-primary-hover) !important;
+}
+
+.public-site-shell [class*="bg-clip-text"][class*="from-"] {
+  background-image: linear-gradient(90deg, var(--brand-primary), #60a5fa) !important;
+}
+
+.public-site-shell :is([class~="text-cyan-200"], [class~="text-cyan-300"], [class~="text-cyan-400"], [class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-indigo-300"]) {
+  color: #bfdbfe !important;
+}
+
+.public-site-shell :is([class~="bg-cyan-300/10"], [class~="bg-cyan-300/20"], [class~="bg-cyan-400/10"], [class~="bg-blue-500/10"], [class~="bg-blue-500/15"], [class~="bg-blue-500/20"]) {
+  background-color: rgb(37 99 235 / 8%) !important;
+}
+
+.public-site-shell :is([class*="shadow-[#00f0ff]"], [class*="shadow-[#0066ff]"], [class*="shadow-cyan-"]) {
+  --tw-shadow-color: rgb(23 32 51 / 10%) !important;
+}
+
+@media (min-width: 640px) {
+  .public-site-shell {
+    --site-gutter: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .public-site-shell {
+    --site-gutter: 3.5rem;
+  }
 }
 
 @theme inline {

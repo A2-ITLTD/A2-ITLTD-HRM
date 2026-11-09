@@ -77,11 +77,13 @@ export default async function Home() {
   return (
     <>
       <Banner />
-      <WhoRWe />
-      <WhatWeOffer />
-      <ClientShowcase />
-      <StatsSection />
-      <EmployeeSection />
+      <div id="home-content">
+        <WhoRWe />
+        <WhatWeOffer />
+        <ClientShowcase />
+        <StatsSection />
+        <EmployeeSection />
+      </div>
 
       {/* 🔹 Schema Markup for Home Page */}
       <script
