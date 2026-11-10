@@ -2,8 +2,12 @@ import StatsSection from "@/components/about-page-compoent/StatsSection";
 import Banner from "@/components/home-page-components/Banner";
 import ClientShowcase from "@/components/home-page-components/ClientShowcase";
 import EmployeeSection from "@/components/home-page-components/EmployeeSection";
-import WhatWeOffer from "@/components/home-page-components/WhatWeOffer";
+import HowWeWork from "@/components/home-page-components/HowWeWork";
+import LaunchCTA from "@/components/home-page-components/LaunchCTA";
+import TechStack from "@/components/home-page-components/TechStack";
+import ServiceCapabilities from "@/components/home-page-components/ServiceCapabilities";
 import WhoRWe from "@/components/home-page-components/WhoRWe";
+import WhyChooseUs from "@/components/home-page-components/WhyChooseUs";
 import Image from "next/image";
 import React from "react";
 import { fetchSiteSettings } from "@/lib/api/siteSettings";
@@ -76,12 +80,27 @@ export default async function Home() {
 
   return (
     <>
-      <Banner />
-      <div id="home-content">
-        <WhoRWe />
-        <WhatWeOffer />
+      <div className="relative">
+        <Banner />
+        <div aria-hidden="true" className="h-[18vh] min-h-28" />
+        <div id="home-content">
+          <StatsSection />
+        </div>
+      </div>
+      <div>
         <ClientShowcase />
-        <StatsSection />
+        <LaunchCTA
+          label="A2IT partnership"
+          title="Let’s turn your next challenge into progress."
+          description="Whether you’re starting fresh or improving an existing platform, we’ll help you shape a clear, practical path forward."
+          buttonText="Talk to our team"
+        />
+        <WhoRWe />
+        <WhyChooseUs />
+        <HowWeWork />
+        <LaunchCTA />
+        <ServiceCapabilities />
+        <TechStack />
         <EmployeeSection />
       </div>
 

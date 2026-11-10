@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Code,
   Smartphone,
@@ -20,8 +21,9 @@ import { useRouter } from "next/navigation";
 
 const WhatWeOffer = () => {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const [activeCategory, setActiveCategory] = useState("all");
-  const [visibleCount, setVisibleCount] = useState(4); // Initially show 4 services
+  const [visibleCount, setVisibleCount] = useState(6);
   const [services, setServices] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -232,7 +234,7 @@ const WhatWeOffer = () => {
   };
 
   return (
-    <section className="relative overflow-hidden bg-slate-50 py-20 sm:py-24">
+    <section className="relative overflow-hidden bg-slate-50 py-14 sm:py-20">
       <div className="absolute inset-0 opacity-10">
         <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-gradient-to-br from-[#00f0ff] to-[#0066ff] filter blur-[100px]"></div>
         <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full bg-gradient-to-br from-[#00a0ff] to-[#0066ff] filter blur-[100px]"></div>
@@ -241,10 +243,10 @@ const WhatWeOffer = () => {
       <div className="container mx-auto px-4 md:px-6 relative z-10">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.65 }}
+          viewport={{ once: true, amount: 0.2 }}
           className="mb-12 text-center md:mb-14"
         >
           <div className="mb-5 inline-flex items-center justify-center rounded-2xl border border-blue-100 bg-white p-3 shadow-sm">
@@ -285,7 +287,7 @@ const WhatWeOffer = () => {
               }}
               className={`px-4 md:px-6 py-2 md:py-3 rounded-full text-sm md:text-base font-medium transition-all duration-300 ${
                 activeCategory === category.id
-                  ? "bg-slate-950 text-white shadow-md shadow-slate-900/10"
+                  ? "bg-blue-700 text-white shadow-md shadow-blue-900/10"
                   : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
               }`}
             >
@@ -313,9 +315,10 @@ const WhatWeOffer = () => {
             <motion.div
               key={service._id || service.title}
               layout
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: index * 0.05 }}
+              initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.45, delay: shouldReduceMotion ? 0 : index * 0.05 }}
               whileHover={{
                 y: -8,
                 transition: { type: "spring", stiffness: 300, damping: 25 },
@@ -376,7 +379,7 @@ const WhatWeOffer = () => {
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => router.push(service.path)}
-                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-950 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
                     >
                       View Details
                       <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />

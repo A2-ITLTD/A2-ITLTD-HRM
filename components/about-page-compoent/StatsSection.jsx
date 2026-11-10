@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import CountUp from "react-countup";
 import { useInView } from "react-intersection-observer";
 
@@ -8,19 +10,26 @@ const metrics = [
   { count: 5, suffix: "+", label: "Years of experience" },
   { count: 200, suffix: "+", label: "Projects delivered" },
   { count: 100, suffix: "+", label: "Clients worldwide" },
-  { count: 50000, suffix: "+", label: "Lines of code written" },
+  { count: 8, suffix: "+", label: "Industries served" },
 ];
 
-function Metric({ count, suffix, label }) {
+function Metric({ count, suffix, label, index }) {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.5 });
+  const isSecondRow = index >= 2;
+  const isSecondColumn = index % 2 === 1;
 
   return (
-    <div ref={ref} className="border-l-2 border-blue-400/70 pl-5 sm:pl-6">
-      <p className="text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">
+    <div
+      ref={ref}
+      className={`flex min-h-32 flex-col items-center justify-center text-center sm:min-h-36 ${
+        isSecondRow ? "border-t border-slate-200 pt-5 sm:pt-6" : ""
+      } ${isSecondColumn ? "border-l border-slate-200 pl-3 sm:pl-5" : "pr-3 sm:pr-5"}`}
+    >
+      <p className="text-4xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-5xl lg:text-[3.5rem]">
         {inView ? <CountUp end={count} duration={2.2} separator="," /> : "0"}
-        <span className="text-blue-300">{suffix}</span>
+        <span className="text-blue-600">{suffix}</span>
       </p>
-      <p className="mt-2 text-sm font-medium text-slate-300 sm:text-base">
+      <p className="mt-2 text-base font-medium text-slate-600 sm:text-lg">
         {label}
       </p>
     </div>
@@ -29,25 +38,33 @@ function Metric({ count, suffix, label }) {
 
 export default function StatsSection() {
   return (
-    <section className="relative overflow-hidden bg-[#0b1728] py-16 sm:py-20">
-      <div className="pointer-events-none absolute -right-24 -top-40 h-96 w-96 rounded-full bg-blue-500/15 blur-[100px]" />
-      <div className="pointer-events-none absolute -bottom-48 left-1/4 h-80 w-80 rounded-full bg-cyan-400/10 blur-[100px]" />
-      <div className="relative mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 md:grid-cols-2 md:gap-12 lg:grid-cols-[1fr_2fr] lg:items-center lg:px-10">
-        <div className="max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
-            Our impact
+    <section className="relative z-10 bg-slate-50 pb-8 pt-16 sm:pb-10 sm:pt-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 md:grid-cols-2 md:gap-9 lg:grid-cols-[0.9fr_1.1fr] lg:px-10">
+        <div className="max-w-xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 sm:text-sm">
+            Our track record
           </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-white sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.035em] text-[#111827] sm:text-4xl lg:text-5xl">
             Experience you can build on.
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-300">
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg lg:leading-8">
             We bring proven experience and a practical mindset to every
-            engagement.
+            engagement, helping businesses turn ambitious ideas into real results.
           </p>
+          <Link
+            href="/portfolio"
+            className="group mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-blue-600 px-7 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+          >
+            Explore our work
+            <ArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+            />
+          </Link>
         </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:gap-x-10 sm:gap-y-10 lg:grid-cols-4">
-          {metrics.map((metric) => (
-            <Metric key={metric.label} {...metric} />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {metrics.map((metric, index) => (
+            <Metric key={metric.label} {...metric} index={index} />
           ))}
         </div>
       </div>

@@ -82,7 +82,7 @@ export default function EmployeeSection() {
 
   if (loading) {
     return (
-      <section className="relative overflow-hidden bg-white py-20 sm:py-24">
+      <section className="relative overflow-hidden bg-white py-14 sm:py-20">
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16">Loading team...</div>
         </div>
@@ -91,7 +91,7 @@ export default function EmployeeSection() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-white py-20 sm:py-24">
+    <section className="relative overflow-hidden bg-white py-14 sm:py-20">
       <div className="container mx-auto px-4 md:px-6 relative z-10">
         {/* Header */}
         <div className="mb-12 text-center">
@@ -102,7 +102,7 @@ export default function EmployeeSection() {
             </span>
           </div>
 
-          <h2 className="mb-4 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl md:text-5xl">
+          <h2 className="mb-4 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-5xl">
             A team that makes things happen.
           </h2>
 

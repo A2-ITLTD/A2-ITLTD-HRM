@@ -3,15 +3,15 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+} from "lucide-react";
 
 const DigitalGlobe = dynamic(() => import("@/components/hero/DigitalGlobe"), {
   ssr: false,
-  loading: () => (
-    <div className="digital-globe-loading mx-auto max-w-[570px]">
-      <div className="digital-globe-loading__sphere" />
-    </div>
-  ),
+  loading: () => <div aria-hidden="true" className="mx-auto aspect-square w-full max-w-[570px]" />,
 });
 
 const fadeUp = {
@@ -23,7 +23,7 @@ export default function Banner() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#07111f] text-white">
+    <section className="sticky top-0 z-0 relative isolate overflow-hidden bg-[#07111f] text-white">
       <div className="pointer-events-none absolute inset-0 -z-20 overflow-hidden bg-[radial-gradient(ellipse_at_76%_45%,rgba(37,99,235,0.18),transparent_42%),linear-gradient(115deg,#07111f_0%,#0b1830_58%,#101b38_100%)]" />
       <motion.div
         aria-hidden="true"
@@ -107,7 +107,7 @@ export default function Banner() {
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/contact"
-              className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-blue-500 px-7 text-base font-semibold text-white shadow-xl shadow-blue-950/40 transition hover:bg-blue-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+              className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-blue-600 px-7 text-base font-semibold text-white shadow-xl shadow-blue-950/40 transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
             >
               Let’s talk about your project
               <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -120,12 +120,22 @@ export default function Banner() {
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-slate-300">
-            <span className="font-medium text-white">End-to-end expertise</span>
-            <span className="hidden h-1 w-1 rounded-full bg-cyan-300 sm:block" />
-            <span>Web &amp; software</span>
-            <span className="hidden h-1 w-1 rounded-full bg-cyan-300 sm:block" />
-            <span>Commerce &amp; growth</span>
+          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/15 pt-6 text-slate-300 sm:gap-x-5">
+            {[
+              "Business Solutions",
+              "Software Development",
+              "Commerce & Growth",
+            ].map((label, index) => (
+              <div key={label} className="flex items-center gap-4 sm:gap-5">
+                <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[13px] font-medium text-slate-300 sm:text-sm">
+                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-cyan-300" />
+                  <span>{label}</span>
+                </div>
+                {index < 2 && (
+                  <span aria-hidden="true" className="hidden h-4 w-px bg-white/20 sm:block" />
+                )}
+              </div>
+            ))}
           </div>
         </motion.div>
 
@@ -142,9 +152,15 @@ export default function Banner() {
       <a
         href="#home-content"
         className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-xs font-medium text-slate-300 transition hover:text-white lg:flex"
-      >
+        >
         Scroll to explore
-        <ArrowDown aria-hidden="true" className="h-4 w-4" />
+        <motion.span
+          aria-hidden="true"
+          animate={shouldReduceMotion ? undefined : { y: [0, 4, 0, -2, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <ArrowDown className="h-4 w-4" />
+        </motion.span>
       </a>
     </section>
   );

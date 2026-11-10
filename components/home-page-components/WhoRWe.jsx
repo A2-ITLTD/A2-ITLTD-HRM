@@ -23,46 +23,56 @@ export default function WhoRWe() {
   ].filter((social) => social.url);
 
   return (
-    <section className="bg-white py-20 sm:py-24 lg:py-28">
+    <section className="bg-white py-14 sm:py-20">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20 lg:px-10">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 64 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.55 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: "easeOut" }}
           className="relative"
         >
-          <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] bg-slate-100">
-            <Image
-              src="/assets/backgroundImg/office-background.jpg"
-              alt="A2IT team collaborating on digital solutions"
-              fill
-              sizes="(max-width: 1024px) 90vw, 44vw"
-              className="object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/20 bg-white/95 p-5 shadow-xl backdrop-blur sm:bottom-7 sm:left-7 sm:right-7 sm:p-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.15em] text-blue-600">
-                A2IT Ltd
-              </p>
-              <p className="mt-2 text-lg font-semibold leading-snug text-slate-900 sm:text-xl">
-                Practical technology. Thoughtful people. Progress that lasts.
-              </p>
+          <div className="relative mx-auto aspect-[5/4] w-full max-w-[580px]">
+            <div className="absolute left-0 top-0 h-[72%] w-[77%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (6).jpeg"
+                alt="Online retail website design and product experience"
+                fill
+                sizes="(max-width: 1024px) 70vw, 34vw"
+                className="object-cover object-top"
+              />
+            </div>
+            <div className="absolute right-0 top-[14%] h-[43%] w-[48%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (4).jpeg"
+                alt="Electric bike online store project preview"
+                fill
+                sizes="(max-width: 1024px) 45vw, 22vw"
+                className="object-cover object-top"
+              />
+            </div>
+            <div className="absolute bottom-0 left-[13%] h-[39%] w-[55%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (9).jpeg"
+                alt="Fashion eCommerce storefront project preview"
+                fill
+                sizes="(max-width: 1024px) 50vw, 26vw"
+                className="object-cover object-top"
+              />
             </div>
           </div>
-          <div className="absolute -left-3 -top-4 -z-0 h-24 w-24 rounded-3xl border border-blue-100 sm:-left-5 sm:-top-5 sm:h-32 sm:w-32" />
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 72 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.55, delay: 0.08 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.75, delay: shouldReduceMotion ? 0 : 0.14, ease: "easeOut" }}
         >
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 sm:text-sm">
             Who we are
           </p>
-          <h2 className="mt-4 max-w-xl text-balance text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-[2.8rem] lg:leading-[1.12]">
+          <h2 className="mt-4 max-w-xl text-balance text-3xl font-semibold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-5xl">
             A technology partner invested in your success.
           </h2>
           <p className="mt-6 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
@@ -84,7 +94,7 @@ export default function WhoRWe() {
           <div className="mt-9 flex flex-wrap items-center gap-5">
             <Link
               href="/about"
-              className="group inline-flex items-center gap-2 rounded-full bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+              className="group inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
             >
               More about A2IT
               <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
