@@ -1,7 +1,10 @@
 import StatsSection from "@/components/about-page-compoent/StatsSection";
 import Banner from "@/components/home-page-components/Banner";
 import ClientShowcase from "@/components/home-page-components/ClientShowcase";
+import ContactInvitation from "@/components/home-page-components/ContactInvitation";
 import EmployeeSection from "@/components/home-page-components/EmployeeSection";
+import FeaturedWork from "@/components/home-page-components/FeaturedWork";
+import GlobalReach from "@/components/home-page-components/GlobalReach";
 import HowWeWork from "@/components/home-page-components/HowWeWork";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import TechStack from "@/components/home-page-components/TechStack";
@@ -89,19 +92,41 @@ export default async function Home() {
       </div>
       <div>
         <ClientShowcase />
+        <div className="relative isolate">
+          <div className="relative z-0 lg:sticky lg:top-0">
+            <LaunchCTA
+              label="A2IT partnership"
+              title="Let’s turn your next challenge into progress."
+              description="Whether you’re starting fresh or improving an existing platform, we’ll help you shape a clear, practical path forward."
+              buttonText="Talk to our team"
+            />
+          </div>
+          <div className="relative z-10">
+            <ServiceCapabilities />
+          </div>
+        </div>
+        <FeaturedWork />
+        <TechStack />
         <LaunchCTA
-          label="A2IT partnership"
-          title="Let’s turn your next challenge into progress."
-          description="Whether you’re starting fresh or improving an existing platform, we’ll help you shape a clear, practical path forward."
-          buttonText="Talk to our team"
+          label="Your next chapter starts here"
+          title="Let’s shape the right technology for what comes next."
+          description="Share where you want to go. We’ll help you find the right tools, team, and next step to get there."
+          buttonText="Start a conversation"
         />
         <WhoRWe />
         <WhyChooseUs />
         <HowWeWork />
         <LaunchCTA />
-        <ServiceCapabilities />
-        <TechStack />
+        <GlobalReach />
         <EmployeeSection />
+        <ContactInvitation
+          email={s.email}
+          phone={s.phone}
+          address={s.address}
+          social={s.social}
+          latitude={s.latitude}
+          longitude={s.longitude}
+        />
       </div>
 
       {/* 🔹 Schema Markup for Home Page */}

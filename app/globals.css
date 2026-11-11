@@ -187,3 +187,38 @@ select option {
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
+
+@keyframes footerGlowDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(-36px, 22px, 0) scale(1.16); opacity: 0.9; }
+}
+
+.footer-glow-drift {
+  animation: footerGlowDrift 14s ease-in-out infinite;
+}
+
+@keyframes teamWaveDrift {
+  from { transform: translate3d(-12px, 8px, 0); }
+  to { transform: translate3d(12px, -12px, 0); }
+}
+
+@keyframes teamWaveGlow {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.95; }
+}
+
+.team-wave-motion {
+  animation: teamWaveDrift 12s ease-in-out infinite alternate;
+}
+
+.team-wave-glow {
+  animation: teamWaveGlow 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-glow-drift,
+  .team-wave-motion,
+  .team-wave-glow {
+    animation: none;
+  }
+}

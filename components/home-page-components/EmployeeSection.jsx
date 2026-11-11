@@ -1,305 +1,164 @@
 "use client";
-import { useState, useEffect } from "react";
-import {
-  Award,
-  Code,
-  Users,
-  Filter,
-  Search,
-  ChevronDown,
-  Sparkles,
-  Star,
-  Target,
-} from "lucide-react";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Sparkles } from "lucide-react";
+
+const localTeamPhotos = [
+  { match: "ashik", src: "/ashik.png" },
+  { match: "minhajur", src: "/Minhajur.png" },
+  { match: "indra", src: "/indra.png" },
+  { match: "farha", src: "/farha%20rashid.png" },
+];
+
+function getTeamPhoto(member) {
+  const name = String(member.name || "").toLowerCase();
+  return localTeamPhotos.find(({ match }) => name.includes(match))?.src || member.image;
+}
+
+const waveDots = [];
+for (let row = 0; row < 25; row += 1) {
+  for (let column = 0; column <= 60; column += 1) {
+    const x = column * 20;
+    const y = 205 + row * 17 + Math.sin(column * 0.13 + row * 0.09) * 58;
+    const waveCenter = 385 + Math.sin(column * 0.115) * 92;
+    const distance = Math.abs(y - waveCenter);
+    waveDots.push({ x, y, bright: distance < 38, glow: distance < 13 });
+  }
+}
 
 export default function EmployeeSection() {
-  const [filteredMembers, setFilteredMembers] = useState([]);
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [expandedCard, setExpandedCard] = useState(null);
-  const [loading, setLoading] = useState(true);
-
   const [teamMembers, setTeamMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEmployees = async () => {
-      setLoading(true);
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/employees`,
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/employees`);
+        const json = await response.json();
+        setTeamMembers(
+          json.success && Array.isArray(json.data)
+            ? json.data.map((member) => ({ id: member._id, ...member, image: getTeamPhoto(member) }))
+            : [],
         );
-        const json = await res.json();
-        if (json.success) {
-          const data = json.data.map((e) => ({ id: e._id, ...e }));
-          setTeamMembers(data);
-          setFilteredMembers(data);
-        } else {
-          setTeamMembers([]);
-          setFilteredMembers([]);
-        }
-      } catch (err) {
-        console.error("Failed to fetch employees", err);
+      } catch (error) {
+        console.error("Failed to fetch employees", error);
         setTeamMembers([]);
-        setFilteredMembers([]);
       } finally {
         setLoading(false);
       }
     };
+
     fetchEmployees();
   }, []);
 
-  useEffect(() => {
-    let result = teamMembers;
-
-    if (activeFilter !== "all") {
-      result = result.filter((m) => m.role === activeFilter);
-    }
-
-    if (searchQuery.trim() !== "") {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (m) =>
-          String(m.name || "").toLowerCase().includes(q) ||
-          (m.position || "").toLowerCase().includes(q) ||
-          (m.skills || []).some((s) => String(s).toLowerCase().includes(q)),
-      );
-    }
-
-    setFilteredMembers(result);
-  }, [activeFilter, searchQuery, teamMembers]);
-
-  const toggleExpand = (id) => {
-    setExpandedCard(expandedCard === id ? null : id);
-  };
-
-  const getRoleIcon = (role) => {
-    return role === "developer" ? (
-      <Code className="w-4 h-4" />
-    ) : (
-      <Target className="w-4 h-4" />
-    );
-  };
-
-  if (loading) {
-    return (
-      <section className="relative overflow-hidden bg-white py-14 sm:py-20">
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <div className="text-center mb-16">Loading team...</div>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section className="relative overflow-hidden bg-white py-14 sm:py-20">
-      <div className="container mx-auto px-4 md:px-6 relative z-10">
-        {/* Header */}
-        <div className="mb-12 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2">
-            <Sparkles className="h-4 w-4 text-blue-600" />
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
-              The people behind the work
-            </span>
-          </div>
+    <section className="relative isolate overflow-hidden bg-[#0b1728] py-14 text-white sm:py-20 lg:py-24">
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-25" viewBox="0 0 1200 800" fill="none" preserveAspectRatio="none">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((line) => (
+          <path key={line} d={`M${650 + line * 34} 850 C${760 + line * 24} 600, ${840 + line * 20} 270, 1240 ${-80 + line * 52}`} stroke="white" strokeWidth="1" />
+        ))}
+        {[0, 1, 2, 3].map((line) => (
+          <path key={`lower-${line}`} d={`M-50 ${660 + line * 34} C${210 + line * 26} ${580 + line * 20}, ${410 + line * 20} ${760 + line * 8}, 680 850`} stroke="white" strokeWidth="1" />
+        ))}
+      </svg>
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-hidden opacity-90" viewBox="0 0 1200 800" fill="none" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="team-wave-glow">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <g className="team-wave-glow">
+          <circle cx="390" cy="370" r="125" fill="url(#team-wave-glow)" />
+          <circle cx="850" cy="415" r="145" fill="url(#team-wave-glow)" />
+        </g>
+        <g className="team-wave-motion">
+          {waveDots.map(({ x, y, bright, glow }, index) => (
+            <circle
+              key={index}
+              cx={x}
+              cy={y}
+              r={glow ? 2.2 : bright ? 1.8 : 1.35}
+              fill={glow ? "#67e8f9" : bright ? "#38bdf8" : "#2563eb"}
+              opacity={glow ? 0.92 : bright ? 0.64 : 0.24}
+            />
+          ))}
+        </g>
+      </svg>
 
-          <h2 className="mb-4 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-5xl">
-            A team that makes things happen.
-          </h2>
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
+        <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b1728]/25 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.2)] sm:p-8 lg:p-12">
+          <header className="relative z-10 mb-9 grid gap-5 sm:mb-12 md:grid-cols-[1.2fr_0.8fr] md:items-end md:gap-10">
+            <div>
+              <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-blue-300 sm:text-sm">
+                <span aria-hidden="true" className="h-px w-8 bg-blue-500" />
+                The people behind the work
+                <span aria-hidden="true" className="h-px w-8 bg-blue-500" />
+              </p>
+              <h2 className="mt-4 max-w-2xl text-balance text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
+                A team that makes things happen.
+              </h2>
+            </div>
+            <div className="max-w-md md:justify-self-end">
+              <p className="text-base leading-7 text-slate-300 lg:text-lg lg:leading-8">
+                A multidisciplinary team of designers, engineers, and digital specialists, working together to bring your next idea to life.
+              </p>
+              <Link href="/about" className="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 transition hover:text-white">
+                Meet the full team
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </header>
 
-          <p className="mx-auto max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-            Meet the designers, developers, and digital specialists working
-            together to help our clients move forward.
-          </p>
-        </div>
-
-        {/* Filter & Search */}
-        <div className="mb-10 flex flex-col items-center justify-between gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 md:flex-row">
-          <div className="flex items-center gap-4">
-            <Filter className="h-5 w-5 text-slate-500" />
-            <div className="flex flex-wrap gap-2">
-              {["all", "developer", "marketing"].map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setActiveFilter(f)}
-                  className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 ${
-                    activeFilter === f
-                       ? "bg-blue-700 text-white shadow-sm"
-                       : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                  }`}
-                >
-                  {f === "developer" && <Code className="w-4 h-4" />}
-                  {f === "marketing" && <Target className="w-4 h-4" />}
-                  {f === "all" && <Users className="w-4 h-4" />}
-                  {f === "all"
-                    ? "All Team"
-                    : f === "developer"
-                      ? "Developers"
-                      : "Marketing"}
-                </button>
+          {loading ? (
+            <div className="relative z-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading team members">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="h-[360px] animate-pulse rounded-2xl border border-white/10 bg-white/[0.04]" />
               ))}
             </div>
-          </div>
-
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, position or skills..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
-            />
-          </div>
-        </div>
-
-        {/* Cards Grid */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredMembers.map((m) => (
-            <div key={m.id} className="group relative">
-              <div
-                className={`relative overflow-hidden rounded-2xl border border-gray-200 transition-all duration-500 flex flex-col ${
-                  expandedCard === m.id
-                    ? "h-auto border-blue-200 shadow-xl shadow-slate-900/5"
-                    : "h-full min-h-[440px] shadow-sm hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/5"
-                }`}
-              >
-                {/* Member Number */}
-                <div className="absolute top-1 left-1 z-20 w-10 h-10 rounded-full bg-white border border-[#00f0ff]/30 flex items-center justify-center shadow-lg">
-                  <span className="text-lg font-bold text-[#0066ff]">
-                    {m.number}
-                  </span>
-                </div>
-
-                {/* Image Container */}
-                <div
-                  className={`relative overflow-hidden transition-all duration-500 ${
-                    expandedCard === m.id ? "h-0 opacity-0" : "h-56 opacity-100"
-                  }`}
+          ) : teamMembers.length > 0 ? (
+            <div className="relative z-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {teamMembers.map((member) => (
+                <article
+                  key={member.id}
+                  tabIndex={0}
+                  className="group relative isolate h-[260px] overflow-hidden rounded-2xl border border-white/10 bg-[#10243d] outline-none transition duration-300 hover:-translate-y-1 hover:border-blue-400/60 hover:shadow-[0_18px_45px_rgba(37,99,235,0.28)] focus-visible:ring-2 focus-visible:ring-blue-400 sm:h-[300px] lg:h-[320px]"
                 >
-                  <img
-                    src={m.image}
-                    alt={m.name}
-                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                    style={{ objectPosition: "center 25%" }}
-                  />
-                </div>
-
-                {/* Content */}
-                <div className=" relative p-6 flex-1 flex flex-col">
-                  <div className="text-center mb-4">
-                    <div
-                    className={`absolute left-1/2 top-3 -translate-x-1/2 rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 ${
-                      m.role === "developer"
-                        ? "border border-blue-100 bg-blue-50 text-blue-700"
-                        : "border border-violet-100 bg-violet-50 text-violet-700"
-                      }`}
-                    >
-                      {getRoleIcon(m.role)}
-                      {m.role === "developer" ? "Developer" : "Marketing"}
-                    </div>
-                    <h3 className="text-xl font-bold text-black mb-1 group-hover:text-[#0066ff] transition-colors mt-4">
-                      {m.name}
-                    </h3>
-                    <p className="font-medium text-blue-700">{m.position}</p>
-                  </div>
-
-                  {/* Description */}
-                  <div
-                    className={`mb-6 ${expandedCard === m.id ? "hidden" : "block"}`}
-                  >
-                    <p className="text-sm text-gray-600 text-center line-clamp-2 leading-relaxed min-h-[40px]">
-                      {m.description}
-                    </p>
-                  </div>
-                  <div
-                    className={`mb-6 ${expandedCard === m.id ? "block" : "hidden"}`}
-                  >
-                    <p className="text-sm text-gray-600 text-center leading-relaxed">
-                      {m.description}
-                    </p>
-                  </div>
-
-                  {/* Expand Button */}
-                  <button
-                    onClick={() => toggleExpand(m.id)}
-                    className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl transition-all duration-300 mt-auto ${
-                      expandedCard === m.id
-                        ? "bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-white"
-                        : "bg-gradient-to-r from-[#0066ff] to-[#0066ff] text-white border border-gray-200 hover:border-[#00f0ff] hover:text-[#ffffff]"
-                    }`}
-                  >
-                    <span className="text-sm font-medium hover:text-white">
-                      {expandedCard === m.id ? "Show Less" : "View Details"}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-300 hover:text-white${
-                        expandedCard === m.id ? "rotate-180" : ""
-                      }`}
+                  {member.image ? (
+                    <img
+                      src={member.image}
+                      alt={member.name}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105 group-focus:scale-105"
                     />
-                  </button>
-
-                  {/* Expanded Skills & Achievements */}
-                  <div
-                    className={`overflow-hidden transition-all duration-500 ${
-                      expandedCard === m.id
-                        ? "max-h-[1000px] opacity-100 mt-6"
-                        : "max-h-0 opacity-0"
-                    }`}
-                  >
-                    <div
-                      className={`pr-2 ${expandedCard === m.id ? "max-h-[280px] overflow-y-auto" : ""}`}
-                    >
-                      {/* Skills */}
-                      <div className="mb-6">
-                        <div className="flex items-center justify-center gap-2 mb-3">
-                          <div className="p-1.5 rounded-lg bg-gradient-to-r from-[#00f0ff]/10 to-[#0066ff]/10">
-                            <Code className="w-4 h-4 text-[#00f0ff]" />
-                          </div>
-                          <span className="text-black font-medium">Skills</span>
-                        </div>
-                        <div className="flex flex-wrap gap-2 justify-center">
-                          {(m.skills || []).map((s, i) => (
-                            <span
-                              key={i}
-                              className="px-3 py-1.5 text-xs rounded-lg bg-gradient-to-r from-[#00f0ff]/5 to-[#0066ff]/5 border border-[#00f0ff]/20 text-gray-700 hover:border-[#00f0ff] hover:text-[#0066ff] transition-colors cursor-default"
-                            >
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Achievements */}
-                      {(m.achievements || []).length > 0 && (
-                        <div>
-                          <div className="flex items-center justify-center gap-2 mb-3">
-                            <div className="p-1.5 rounded-lg bg-gradient-to-r from-[#00f0ff]/10 to-[#0066ff]/10">
-                              <Award className="w-4 h-4 text-[#00f0ff]" />
-                            </div>
-                            <span className="text-black font-medium">
-                              Achievements
-                            </span>
-                          </div>
-                          <div className="space-y-2">
-                            {(m.achievements || []).map((a, i) => (
-                              <div
-                                key={i}
-                                className="flex items-start gap-2 px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg border border-gray-200"
-                              >
-                                <Star className="w-3 h-3 text-yellow-500 mt-0.5 flex-shrink-0" />
-                                <span className="text-xs text-gray-600">
-                                  {a}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#10243d] via-[#123c70] to-blue-700 text-white/40">
+                      <Sparkles aria-hidden="true" className="h-10 w-10 text-blue-300" />
                     </div>
+                  )}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus:opacity-100" />
+                  <div className="absolute inset-x-0 bottom-0 translate-y-3 p-4 text-left opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus:translate-y-0 group-focus:opacity-100 sm:p-5">
+                    <p className="text-xs font-medium text-blue-200">
+                      {member.position || (member.role === "developer" ? "Developer" : "Marketing")}
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold tracking-tight text-white sm:text-xl">
+                      {member.name}
+                    </h3>
+                    {member.description && (
+                      <p className="mt-2 line-clamp-2 text-sm leading-5 text-white/80">
+                        {member.description}
+                      </p>
+                    )}
                   </div>
-                </div>
-              </div>
+                </article>
+              ))}
             </div>
-          ))}
+          ) : (
+            <p className="relative z-10 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-8 text-center text-sm text-slate-300">
+              Our team profiles will be here soon.
+            </p>
+          )}
         </div>
       </div>
     </section>

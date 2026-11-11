@@ -9,21 +9,26 @@ import {
   SiFlutter,
   SiGithubactions,
   SiGooglecloud,
+  SiGooglegemini,
   SiJest,
   SiKubernetes,
   SiLaravel,
+  SiMake,
   SiMongodb,
   SiMysql,
+  SiN8N,
   SiNextdotjs,
   SiPhp,
   SiPostgresql,
   SiPostman,
+  SiAnthropic,
   SiPython,
   SiReact,
   SiSelenium,
   SiTerraform,
   SiTypescript,
   SiVuedotjs,
+  SiZapier,
   SiYii,
 } from "react-icons/si";
 
@@ -83,14 +88,29 @@ const categories = [
       { name: "Cucumber", Icon: SiCucumber, color: "#23d96c" },
     ],
   },
+  {
+    label: "AI & automation",
+    description: "AI assistants and workflow tools that help teams work smarter.",
+    technologies: [
+      { name: "n8n", Icon: SiN8N, color: "#ea4b71" },
+      { name: "Zapier", Icon: SiZapier, color: "#ff4a00" },
+      { name: "OpenAI", logoUrl: "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/openai.svg", color: "#111827" },
+      { name: "Claude", Icon: SiAnthropic, color: "#c4663a" },
+      { name: "Google Gemini", Icon: SiGooglegemini, color: "#4285f4" },
+      { name: "Lovable", logoUrl: "https://unpkg.com/@lobehub/icons-static-svg@latest/icons/lovable.svg", color: "#f43f5e" },
+      { name: "Make", Icon: SiMake, color: "#6d4aff" },
+    ],
+  },
 ];
 
-function Technology({ name, Icon, monogram, color }) {
+function Technology({ name, Icon, monogram, logoUrl, color }) {
   return (
     <div className="group/tech flex min-w-0 flex-col items-center text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition duration-200 group-hover/tech:-translate-y-1 group-hover/tech:border-blue-300 group-hover/tech:bg-blue-50 group-hover/tech:shadow-md sm:h-[3.25rem] sm:w-[3.25rem]">
         {Icon ? (
           <Icon aria-hidden="true" className="h-6 w-6" style={{ color }} />
+        ) : logoUrl ? (
+          <img aria-hidden="true" src={logoUrl} alt="" className="h-6 w-6 object-contain" />
         ) : (
           <span aria-hidden="true" className="text-sm font-bold tracking-tight" style={{ color }}>
             {monogram}
@@ -106,7 +126,7 @@ function Technology({ name, Icon, monogram, color }) {
 
 export default function TechStack() {
   return (
-    <section className="bg-slate-50 py-14 sm:py-20">
+    <section className="bg-slate-50 pb-14 pt-12 sm:pb-20 sm:pt-14">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 sm:text-sm">
@@ -127,6 +147,7 @@ export default function TechStack() {
               "lg:col-start-1 lg:row-start-1",
               "lg:col-start-2 lg:row-start-1",
               "lg:col-start-3 lg:row-start-1",
+              "lg:col-start-2 lg:row-start-2",
               "lg:col-start-1 lg:row-start-2",
             ][index];
 
@@ -158,7 +179,7 @@ export default function TechStack() {
             );
           })}
 
-          <aside className="relative isolate flex min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl bg-[#0b1728] p-6 text-white sm:col-span-2 sm:min-h-[300px] sm:p-8 lg:col-span-2 lg:col-start-2 lg:row-start-2">
+           <aside className="relative isolate flex min-h-[320px] flex-col justify-start overflow-hidden rounded-3xl bg-[#0b1728] p-6 text-white sm:col-span-2 sm:min-h-[300px] sm:p-8 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:p-6">
             <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-500/20 blur-[90px]" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-14 -z-10 h-64 w-64 rounded-full bg-cyan-400/10 blur-[80px]" />
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-20" viewBox="0 0 420 500" fill="none" preserveAspectRatio="none">
@@ -170,25 +191,18 @@ export default function TechStack() {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 sm:text-sm">
                 Built around you
               </p>
-              <h3 className="mt-4 max-w-sm text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">
+              <h3 className="mt-3 max-w-sm text-2xl font-semibold leading-tight tracking-[-0.035em] sm:text-3xl lg:text-2xl xl:text-3xl">
                 Keep your stack. Add the right expertise.
               </h3>
-              <p className="mt-4 max-w-sm text-base leading-7 text-slate-300">
+              <p className="mt-3 max-w-sm text-sm leading-6 text-slate-300 sm:text-base sm:leading-7 lg:text-sm lg:leading-6">
                 We fit into the tools and platforms you already use, and help
                 you make the next step with confidence.
               </p>
             </div>
-            <div className="relative mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {["Integrate", "Extend", "Scale"].map((item) => (
-                  <span key={item} className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200">
-                    {item}
-                  </span>
-                ))}
-              </div>
+            <div className="relative mt-6">
               <Link
                 href="/contact"
-                className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+                className="group inline-flex min-h-11 w-fit items-center justify-center gap-3 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
               >
                 Tell us what you use
                 <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">→</span>
