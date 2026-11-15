@@ -1,47 +1,95 @@
 import React from "react";
 import MissionAndTeam from "./MissionAndTeam";
 import ValuesSection from "./ValuesSection";
-import StatsSection from "./StatsSection";
-import CapabilitiesSection from "./CapabilitiesSection";
+import BrandPromiseSection from "./BrandPromiseSection";
+import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import LeadershipSection from "./LeadershipSection";
-import ContactBanner from "./ContactBanner";
 import CompanyGallery from "@/components/home-page-components/CompanyGallery";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 const About = () => {
   return (
     <div className="bg-white text-black">
       {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="container mx-auto px-6 py-6 text-center relative z-10">
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-            About <span className="text-[#0066ff]">A2IT </span>
-          </h1>
-          <div className="max-w-3xl mx-auto">
-            <p className="text-xl md:text-2xl text-black mb-8 leading-relaxed">
-              Pioneering technology solutions with a human touch. We bridge the
-              gap between cutting-edge innovation and real-world business needs.
+      <section className="relative isolate flex min-h-[min(700px,calc(100svh-4rem))] items-center overflow-hidden bg-[#07111f] text-white sm:min-h-[min(740px,calc(100svh-5rem))] lg:min-h-[min(780px,calc(100svh-5rem))]">
+        <Image
+          src="/assets/AboutImg/teamBg.jpg"
+          alt="A team sharing ideas and collaborating in their workplace"
+          fill
+          priority
+          sizes="100vw"
+          className="-z-20 object-cover object-[62%_center]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#07111f_0%,rgba(7,17,31,0.98)_29%,rgba(7,17,31,0.88)_48%,rgba(7,17,31,0.5)_72%,rgba(7,17,31,0.22)_100%)]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(7,17,31,0.55),transparent_45%,rgba(7,17,31,0.12))]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_42%,rgba(37,99,235,0.18),transparent_42%)]" />
+
+        <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+          <div className="max-w-4xl">
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-blue-200 sm:text-sm">
+              About A2IT
             </p>
-            <div className="h-1 bg-gradient-to-r from-[#00f0ff] via-[#0066ff] to-transparent rounded-full w-48 mx-auto mb-12"></div>
+            <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-6xl lg:text-[4rem]">
+              Technology that moves business forward.
+            </h1>
+            <div className="mt-7 max-w-3xl space-y-4 text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+              <p>
+                We bring people, ideas, and technology together to help businesses
+                solve real challenges and make meaningful progress.
+              </p>
+              <p>
+                From software and eCommerce to digital growth, our team pairs
+                practical expertise with a thoughtful, collaborative approach.
+              </p>
+            </div>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link
+                href="#our-mission"
+                className="group inline-flex min-h-14 items-center gap-3 rounded-full bg-blue-600 px-7 text-base font-semibold text-white shadow-xl shadow-blue-950/40 transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+              >
+                Discover our story
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-7 text-base font-semibold text-white transition hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+              >
+                Talk to our team
+              </Link>
+            </div>
           </div>
-
-          {/* Animated floating elements */}
-          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-[#00f0ff]/10 blur-3xl animate-pulse"></div>
-          <div className="absolute -bottom-20 -right-20 w-80 h-80 rounded-full bg-[#0066ff]/10 blur-3xl animate-pulse delay-1000"></div>
         </div>
+      </section>
 
-        {/* Scrolling animation trigger */}
-        <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 animate-bounce">
-          <div className="w-8 h-14 rounded-3xl border-2 border-[#00f0ff] flex justify-center items-start p-2">
-            <div className="w-2 h-2 rounded-full bg-[#00f0ff] animate-scroll"></div>
-          </div>
+      <section aria-label="A2IT at a glance" className="relative z-10 mx-auto -mt-8 w-full max-w-7xl px-5 sm:-mt-10 sm:px-8 lg:px-10">
+        <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["5+", "Years of experience"],
+            ["200+", "Projects delivered"],
+            ["100+", "Clients worldwide"],
+            ["8+", "Industries served"],
+          ].map(([value, label], index) => (
+            <div key={label} className={`px-5 py-6 text-center sm:px-7 sm:py-7 ${index > 0 ? "border-t border-slate-200 sm:border-t-0 lg:border-l lg:border-t-0" : ""} ${index >= 2 ? "sm:border-t sm:border-slate-200 lg:border-t-0" : ""} ${index % 2 === 1 ? "sm:border-l sm:border-slate-200" : ""}`}>
+              <p className="text-3xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-4xl">{value}</p>
+              <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base">{label}</p>
+            </div>
+          ))}
         </div>
       </section>
 
       <MissionAndTeam />
       <ValuesSection />
-      <CapabilitiesSection />
+      <BrandPromiseSection />
+      <LaunchCTA
+        label="Software development capabilities"
+        title="Unlock your software development capabilities with A2IT."
+        description="Bring your next idea, platform, or technical challenge to our team. From software engineering and system integration to QA, maintenance, DevSecOps, and cybersecurity, we’ll help you find the right expertise and move forward with confidence."
+        buttonText="Discuss your project"
+        centered
+      />
       <LeadershipSection />
       <CompanyGallery />
-      {/* <ContactBanner /> */}
     </div>
   );
 };

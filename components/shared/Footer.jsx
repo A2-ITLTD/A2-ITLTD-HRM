@@ -162,13 +162,13 @@ const Footer = () => {
             <p className="mt-4 max-w-sm text-base leading-7 text-slate-300">{site.description}</p>
             <div className="mt-6 space-y-3 text-base">
               {site.phone && (
-                <a href={telHref} className="group flex items-center gap-3 text-slate-300 transition-colors hover:text-blue-400">
+                <a href={telHref} className="group flex items-center gap-3 text-slate-300 transition-colors hover:text-white">
                   <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-300" />
                   <span>{site.phone}</span>
                 </a>
               )}
               {site.email && (
-                <a href={`mailto:${site.email}`} className="group flex items-center gap-3 text-slate-300 transition-colors hover:text-blue-400">
+                <a href={`mailto:${site.email}`} className="group flex items-center gap-3 text-slate-300 transition-colors hover:text-white">
                   <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-300" />
                   <span className="break-all">{site.email}</span>
                 </a>
@@ -188,7 +188,7 @@ const Footer = () => {
               <ul className="mt-4 space-y-3">
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <Link href={href} className="group inline-flex items-center gap-1.5 text-base text-slate-300 transition-colors hover:text-blue-400">
+                    <Link href={href} className="group inline-flex items-center gap-1.5 text-base text-slate-300 transition-colors hover:text-white">
                       {label}
                       <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 -translate-y-0.5 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
                     </Link>
@@ -203,11 +203,11 @@ const Footer = () => {
           <p className="text-sm text-slate-400">© {new Date().getFullYear()} {site.siteName}. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-2">
             {socialLinks.map(({ label, url, Icon }) => (
-              <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-blue-300 hover:bg-blue-500/15 hover:text-blue-400">
+              <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-white hover:bg-white/10 hover:text-white">
                 <Icon aria-hidden="true" className="h-4 w-4" />
               </a>
             ))}
-            <a href="#top" className="ml-2 inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-blue-400">
+            <a href="#top" className="ml-2 inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white">
               Back to top <ArrowUp aria-hidden="true" className="h-4 w-4" />
             </a>
           </div>

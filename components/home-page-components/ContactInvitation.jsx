@@ -101,31 +101,31 @@ export default function ContactInvitation({ email, phone, address, social = {}, 
             <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 z-0 h-48 w-48 rounded-full bg-blue-600/20 blur-[70px]" />
             <div className="relative z-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {email && (
-              <a href={`mailto:${email}`} className="group flex min-w-0 items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-300/60 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-blue-950/20 sm:p-5">
+              <a href={`mailto:${email}`} className="group flex min-w-0 items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-black/20 sm:p-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300"><Mail aria-hidden="true" className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-blue-300">Email us</span><span className="mt-1 block break-all text-sm font-semibold text-white transition-colors group-hover:text-blue-200">{email}</span></span>
+                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-white">Email us</span><span className="mt-1 block break-all text-sm font-semibold text-white">{email}</span></span>
               </a>
             )}
             {phone && (
-              <a href={`tel:${phoneHref}`} className="group flex min-w-0 items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-300/60 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-blue-950/20 sm:p-5">
+              <a href={`tel:${phoneHref}`} className="group flex min-w-0 items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-black/20 sm:p-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300"><Phone aria-hidden="true" className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-blue-300">Call us</span><span className="mt-1 block text-sm font-semibold text-white transition-colors group-hover:text-blue-200">{phone}</span></span>
+                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-white">Call us</span><span className="mt-1 block text-sm font-semibold text-white">{phone}</span></span>
               </a>
             )}
             {address && (
-              <div className="group flex min-w-0 items-start gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-300/60 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-blue-950/20 sm:p-5">
+              <div className="group flex min-w-0 items-start gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-black/20 sm:p-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300"><MapPin aria-hidden="true" className="h-5 w-5" /></span>
-                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-blue-300">Visit us</span><span className="mt-1 block whitespace-pre-line text-sm font-semibold leading-5 text-white transition-colors group-hover:text-blue-200">{address}</span></span>
+                <span className="min-w-0"><span className="block text-xs font-medium text-slate-400 transition-colors group-hover:text-white">Visit us</span><span className="mt-1 block whitespace-pre-line text-sm font-semibold leading-5 text-white">{address}</span></span>
               </div>
             )}
             {socialLinks.length > 0 && (
-              <div className="group rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-300/60 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-blue-950/20 sm:p-5">
-                <p className="mb-3 text-xs font-medium text-slate-400 transition-colors group-hover:text-blue-300">Follow us</p>
+              <div className="group rounded-2xl border border-white/15 bg-white/[0.04] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/[0.08] hover:shadow-lg hover:shadow-black/20 sm:p-5">
+                <p className="mb-3 text-xs font-medium text-slate-400 transition-colors group-hover:text-white">Follow us</p>
                 <div className="flex flex-wrap gap-2">
                   {socialLinks.map(([network, url]) => {
                     const Icon = socialIcons[network];
                     return (
-                      <a key={network} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[network] || network} title={socialLabels[network] || network} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-slate-300 transition hover:border-blue-300/60 hover:bg-blue-500/15 hover:text-blue-200">
+                      <a key={network} href={url} target="_blank" rel="noreferrer" aria-label={socialLabels[network] || network} title={socialLabels[network] || network} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-slate-300 transition hover:border-white/60 hover:bg-white/10 hover:text-white">
                         {Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : <span className="text-xs font-bold">X</span>}
                       </a>
                     );

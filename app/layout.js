@@ -28,7 +28,9 @@ export async function generateMetadata() {
       s.description ||
       "A2IT Ltd provides IT services including web development, mobile apps, UI/UX design, eCommerce, Shopify, Amazon, eBay, SEO, and digital marketing solutions worldwide.",
     icons: {
-      icon: s.favicon || "/A2ITLogo.png",
+      icon: "/a2it_round_favicon.png",
+      shortcut: "/a2it_round_favicon.png",
+      apple: "/a2it_round_favicon.png",
     },
     openGraph: {
       title,

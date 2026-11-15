@@ -1,398 +1,165 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import {
-  FiMail,
-  FiPhone,
-  FiMapPin,
-  FiUser,
-  FiMessageSquare,
-  FiSend,
-  FiClock,
-} from "react-icons/fi";
-import dynamic from "next/dynamic";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { redirectToThankYou } from "../shared/contactSuccessRedirect";
+import { ArrowRight, Mail, MapPin, Navigation, Phone, Send } from "lucide-react";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
+import { redirectToThankYou } from "../shared/contactSuccessRedirect";
 
-// Dynamically import the map component with no SSR
-const ClientSideMap = dynamic(() => import("./ClientSideMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="h-96 w-full bg-[#0066ff] flex items-center justify-center rounded-lg">
-      <p className="text-[#b0b0ff]">Loading map...</p>
-    </div>
-  ),
-});
-
-const DEFAULT_OFFICE_POSITION = [23.836236, 90.358672];
-
-const SectionHeader = ({ icon, title }) => (
-  <div className="relative group">
-    <div className="absolute inset-0 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] rounded-t-xl border-b border-[#00f0ff]/30"></div>
-    <div className="relative z-10 py-5 px-8 flex items-center gap-3">
-      <div className="text-black text-xl group-hover:text-black transition-colors">
-        {icon}
-      </div>
-      <h2 className="text-xl font-bold tracking-wide group-hover:text-white transition-colors">
-        {title}
-      </h2>
-    </div>
-    <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#00f0ff] to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-  </div>
-);
-
-const ContactUs = () => {
+export default function ContactUs() {
   const router = useRouter();
   const site = useSiteSettings();
-  const officeAddress = (site.address || "").replace(/\n/g, ", ");
-  const officePosition =
-    site.latitude != null && site.longitude != null
-      ? [Number(site.latitude), Number(site.longitude)]
-      : DEFAULT_OFFICE_POSITION;
-  const [position, setPosition] = useState(officePosition);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    message: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", phone: "", company: "", message: "" });
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const phoneHref = String(site.phone || "").replace(/[^+\d]/g, "");
+  const mapQuery = site.latitude != null && site.longitude != null
+    ? `${site.latitude},${site.longitude}`
+    : site.address || "Dhaka, Bangladesh";
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const handleChange = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    const payload = { name, email, message, phone: formData.phone };
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSending(true);
+    setFeedback("");
 
     try {
-      const res = await fetch(
-        "https://a2it-dashboard-backend.vercel.app/api/send-email",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-
-      const data = await res.json();
-      if (data.success) {
-        redirectToThankYou(router);
-        return;
-      } else {
-        alert("Failed to send message.");
+      const response = await fetch("https://a2it-dashboard-backend.vercel.app/api/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "We couldn’t send your message. Please try again.");
       }
-    } catch (err) {
-      console.error(err);
-      alert("Something went wrong.");
+      redirectToThankYou(router);
+    } catch (error) {
+      setFeedback(error.message || "Something went wrong. Please try again.");
     } finally {
-      setIsSubmitting(false);
+      setSending(false);
     }
   };
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const fadeIn = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
-
-  if (!isClient) {
-    return (
-      <div className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#e0e0ff] min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00f0ff] mx-auto mb-4"></div>
-          <p className="text-[#b0b0ff]">Loading contact form...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-white text-black min-h-screen">
-      {/* Animated Background Elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-64 h-64 bg-[#00f0ff] rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob"></div>
-        <div className="absolute top-60 right-32 w-64 h-64 bg-[#0066ff] rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000"></div>
-      </div>
+    <main className="bg-[#f5f7fa]">
+      <section className="relative isolate overflow-hidden bg-[#172033] text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] bg-[linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] bg-[size:72px_72px]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 -z-10 h-[34rem] w-[34rem] rounded-full bg-blue-500/20 blur-[100px]" />
 
-      {/* Main Content */}
-      <div className="relative max-w-7xl mx-auto px-6 sm:px-12 py-6">
-        {/* Header */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeIn}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#155257] to-[#0066ff]">
-              Get in Touch
-            </span>
-          </h1>
-          <p className="text-xl text-[#000] max-w-2xl mx-auto">
-            Have questions or want to discuss a project? We'd love to hear from
-            you.
-          </p>
-        </motion.div>
+        <svg aria-hidden="true" className="pointer-events-none absolute -right-8 top-4 -z-10 h-[440px] w-[56%] min-w-[440px] opacity-40 sm:top-0 sm:h-[540px]" viewBox="0 0 720 560" fill="none">
+          {[0, 1, 2, 3].map((ring) => (
+            <circle key={ring} cx="430" cy="275" r={80 + ring * 64} stroke="#60a5fa" strokeOpacity={ring % 2 ? "0.35" : "0.65"} strokeWidth="1.2" strokeDasharray={ring % 2 ? "5 11" : undefined} />
+          ))}
+          <path d="M210 420C290 405 280 335 335 316C378 301 379 257 407 234" stroke="#60a5fa" strokeWidth="2" strokeDasharray="7 10" />
+          <circle cx="430" cy="275" r="10" fill="#60a5fa" />
+          <circle cx="430" cy="275" r="24" fill="#60a5fa" fillOpacity="0.2" />
+        </svg>
+        <Mail aria-hidden="true" className="pointer-events-none absolute right-[7%] top-28 h-7 w-7 text-blue-300/70" strokeWidth={1.3} />
+        <Send aria-hidden="true" className="pointer-events-none absolute right-[20%] top-56 h-14 w-14 rotate-[-25deg] text-white/80" strokeWidth={1.2} />
 
-        {/* Contact Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
-          {/* Contact Information */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            variants={fadeIn}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="bg-white rounded-xl shadow-xl overflow-hidden border border-[#00f0ff]/20 hover:border-[#00f0ff]/50 transition-colors text-white"
-          >
-            <SectionHeader icon={<FiMapPin />} title="Contact Information" />
+        <div className="mx-auto max-w-7xl px-5 pb-40 pt-20 sm:px-8 sm:pb-48 sm:pt-24 lg:px-10 lg:pb-52 lg:pt-28">
+          <div className="relative z-10 max-w-3xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300 sm:text-sm">Contact A2IT</p>
+            <h1 className="mt-4 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
+              Let’s talk about your project.
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+              Tell us what you’re building. We’ll connect you with the right team and help you find a clear next step.
+            </p>
+            <a href="#contact-form" className="group mt-7 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
+              Send us your enquiry
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </a>
+          </div>
+        </div>
+      </section>
 
-            <div className="p-8 space-y-8">
-              <div className="flex items-start gap-5">
-                <div className="bg-[#12121a]/10 p-3 rounded-xl text-[#006dff] flex-shrink-0">
-                  <FiMapPin className="text-xl" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1 text-black">
-                    Our Address
-                  </h3>
-                  <p className="text-[#006dff] whitespace-pre-line">
-                    {site.address}
-                  </p>
-                </div>
-              </div>
+      <section className="relative z-10 mx-auto -mt-28 max-w-7xl px-5 pb-16 sm:-mt-32 sm:px-8 sm:pb-20 lg:-mt-36 lg:px-10 lg:pb-24">
+        <div className="grid items-start gap-5 lg:grid-cols-[1.12fr_0.88fr] lg:gap-7">
+          <form id="contact-form" onSubmit={handleSubmit} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_24px_70px_-38px_rgba(23,32,51,0.38)] sm:p-8 lg:p-10">
+            <h2 className="text-2xl font-semibold tracking-tight text-[#172033] sm:text-3xl">Send us a message</h2>
+            <p className="mt-2 text-sm text-slate-500">Fields marked * are required.</p>
 
-              <div className="flex items-start gap-5">
-                <div className="bg-[#12121a]/10 p-3 rounded-xl text-[#006dff] flex-shrink-0">
-                  <FiPhone className="text-xl" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1 text-black">
-                    Phone Number
-                  </h3>
-                  <p className="text-[#006dff]">{site.phone}</p>
-                </div>
-              </div>
+            <div className="mt-7 grid gap-x-5 gap-y-5 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-[#172033]">
+                Full name <span className="text-blue-600">*</span>
+                <input required name="name" value={form.name} onChange={handleChange} autoComplete="name" placeholder="Your name" className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+              </label>
+              <label className="block text-sm font-medium text-[#172033]">
+                Work email <span className="text-blue-600">*</span>
+                <input required type="email" name="email" value={form.email} onChange={handleChange} autoComplete="email" placeholder="you@company.com" className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+              </label>
+              <label className="block text-sm font-medium text-[#172033]">
+                Phone <span className="font-normal text-slate-400">(optional)</span>
+                <input type="tel" name="phone" value={form.phone} onChange={handleChange} autoComplete="tel" placeholder="Your phone number" className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+              </label>
+              <label className="block text-sm font-medium text-[#172033]">
+                Company <span className="font-normal text-slate-400">(optional)</span>
+                <input name="company" value={form.company} onChange={handleChange} autoComplete="organization" placeholder="Your company" className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+              </label>
+              <label className="block text-sm font-medium text-[#172033] sm:col-span-2">
+                What can we help with? <span className="text-blue-600">*</span>
+                <textarea required name="message" value={form.message} onChange={handleChange} rows={5} placeholder="Tell us about your project or enquiry..." className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+              </label>
+            </div>
 
-              <div className="flex items-start gap-5">
-                <div className="bg-[#12121a]/10 p-3 rounded-xl text-[#006dff] flex-shrink-0">
-                  <FiMail className="text-xl" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1 text-black">
-                    Email Address
-                  </h3>
-                  <p className="text-[#006dff]">{site.email}</p>
-                </div>
-              </div>
+            <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-600">
+              <input required type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#2563eb]" />
+              <span>I agree that A2IT may contact me about this enquiry.</span>
+            </label>
 
-              <div className="flex items-start gap-5">
-                <div className="bg-[#12121a]/10 p-3 rounded-xl text-[#006dff] flex-shrink-0">
-                  <FiClock className="text-xl" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg mb-1 text-black">
-                    Working Hours
-                  </h3>
-                  <p className="text-[#006dff]">
-                    Saturday - Friday: 10AM - 7PM
-                  </p>
-                </div>
+            {feedback && <p role="alert" className="mt-4 text-sm text-red-600">{feedback}</p>}
+            <button type="submit" disabled={sending} className="group mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#1c1b52] px-7 text-sm font-semibold text-white shadow-sm transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
+              {sending ? "Sending..." : "Send message"}
+              {!sending && <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
+            </button>
+          </form>
+
+          <aside className="overflow-hidden rounded-3xl bg-[#1c1b52] text-white shadow-[0_24px_70px_-38px_rgba(23,32,51,0.5)]">
+            <div className="p-6 sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">Reach us directly</p>
+              <div className="mt-6 space-y-5">
+                {site.email && (
+                  <a href={`mailto:${site.email}`} className="group flex items-center gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300 transition group-hover:bg-blue-500/20"><Mail aria-hidden="true" className="h-5 w-5" /></span>
+                    <span className="min-w-0"><span className="block text-xs text-indigo-200">General enquiries</span><span className="mt-1 block break-all text-sm font-semibold sm:text-base">{site.email}</span></span>
+                  </a>
+                )}
+                {site.phone && (
+                  <a href={`tel:${phoneHref}`} className="group flex items-center gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300 transition group-hover:bg-blue-500/20"><Phone aria-hidden="true" className="h-5 w-5" /></span>
+                    <span className="min-w-0"><span className="block text-xs text-indigo-200">Call us</span><span className="mt-1 block text-sm font-semibold sm:text-base">{site.phone}</span></span>
+                  </a>
+                )}
+                {site.address && (
+                  <div className="flex items-start gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300"><MapPin aria-hidden="true" className="h-5 w-5" /></span>
+                    <span className="min-w-0"><span className="block text-xs text-indigo-200">Visit us</span><span className="mt-1 block whitespace-pre-line text-sm font-semibold leading-6">{site.address}</span></span>
+                  </div>
+                )}
               </div>
             </div>
-          </motion.div>
 
-          {/* Contact Form */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            variants={fadeIn}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="bg-white rounded-xl shadow-xl overflow-hidden border border-[#00f0ff]/20 hover:border-[#00f0ff]/50 transition-colors text-white"
-          >
-            <SectionHeader icon={<FiSend />} title="Send Us a Message" />
-
-            <form onSubmit={handleSubmit} className="p-8">
-              <div className="space-y-6">
-                {/* Name Field */}
-                <div className="space-y-1">
-                  <label
-                    htmlFor="name"
-                    className="block text-black font-medium"
-                  >
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#00f0ff]">
-                      <FiUser />
-                    </div>
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="John Doe"
-                      className="pl-10 w-full px-4 py-3 bg-[#12121a]/10 border border-[#00f0ff]/20 text-black rounded-lg focus:ring-2 focus:ring-[#00f0ff] focus:border-[#00f0ff] outline-none transition-all placeholder-[#b0b0ff] "
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Email Field */}
-                <div className="space-y-1">
-                  <label
-                    htmlFor="email"
-                    className="block text-black font-medium"
-                  >
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#00f0ff]">
-                      <FiMail />
-                    </div>
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="john@example.com"
-                      className="pl-10 w-full px-4 py-3 bg-[#12121a]/10 border border-[#00f0ff]/20 text-black rounded-lg focus:ring-2 focus:ring-[#00f0ff] focus:border-[#00f0ff] outline-none transition-all placeholder-[#b0b0ff] "
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Phone Field */}
-                <div className="space-y-1">
-                  <label
-                    htmlFor="phone"
-                    className="block text-black font-medium"
-                  >
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#00f0ff]">
-                      <FiPhone />
-                    </div>
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      placeholder="+880 1234 567890"
-                      className="pl-10 w-full px-4 py-3 bg-[#12121a]/10 border border-[#00f0ff]/20 text-black rounded-lg focus:ring-2 focus:ring-[#00f0ff] focus:border-[#00f0ff] outline-none transition-all placeholder-[#b0b0ff] "
-                    />
-                  </div>
-                </div>
-
-                {/* Message Field */}
-                <div className="space-y-1">
-                  <label
-                    htmlFor="message"
-                    className="block text-black font-medium"
-                  >
-                    Your Message
-                  </label>
-                  <div className="relative">
-                    <div className="absolute top-3 left-3 text-[#00f0ff]">
-                      <FiMessageSquare />
-                    </div>
-                    <textarea
-                      id="message"
-                      name="message"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      rows="5"
-                      placeholder="Write your message here..."
-                      className="pl-10 w-full px-4 py-3 bg-[#12121a]/10 border border-[#00f0ff]/20 text-black rounded-lg focus:ring-2 focus:ring-[#00f0ff] focus:border-[#00f0ff] outline-none transition-all placeholder-[#b0b0ff] "
-                      required
-                    ></textarea>
-                  </div>
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-white font-bold py-4 px-6 rounded-lg shadow-lg hover:shadow-[0_0_20px_-5px_rgba(0,240,255,0.5)] transition-all duration-300 transform hover:scale-[1.01] ${
-                    isSubmitting ? "opacity-80" : "hover:opacity-90"
-                  }`}
-                >
-                  {isSubmitting ? (
-                    "Sending..."
-                  ) : (
-                    <>
-                      <FiSend className="inline mr-2" />
-                      Send Message
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </motion.div>
+            <div className="relative mx-5 mb-5 mt-2 h-64 overflow-hidden rounded-2xl bg-slate-200 shadow-lg sm:mx-6 sm:mb-6 sm:h-72">
+              <iframe
+                title="A2IT office location on Google Maps"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=14&output=embed`}
+                className="absolute inset-0 h-full w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(mapQuery)}`} target="_blank" rel="noreferrer" className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#172033] shadow-lg transition hover:bg-blue-50">
+                Open in Google Maps
+                <Navigation aria-hidden="true" className="h-3.5 w-3.5 text-blue-600" />
+              </a>
+            </div>
+          </aside>
         </div>
-
-        {/* Map Section */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          variants={fadeIn}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="bg-[#12121a] rounded-xl shadow-xl overflow-hidden border border-[#00f0ff]/20 hover:border-[#00f0ff]/50 transition-colors text-white"
-        >
-          <SectionHeader icon={<FiMapPin />} title="Find Us on Map" />
-          <ClientSideMap
-            position={position}
-            setPosition={setPosition}
-            officeAddress={officeAddress}
-          />
-        </motion.div>
-      </div>
-
-      <style jsx>{`
-        @keyframes blob {
-          0% {
-            transform: translate(0px, 0px) scale(1);
-          }
-          33% {
-            transform: translate(30px, -50px) scale(1.1);
-          }
-          66% {
-            transform: translate(-20px, 20px) scale(0.9);
-          }
-          100% {
-            transform: translate(0px, 0px) scale(1);
-          }
-        }
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-      `}</style>
-    </div>
+      </section>
+    </main>
   );
-};
-
-export default ContactUs;
+}
