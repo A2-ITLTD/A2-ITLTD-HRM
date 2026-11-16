@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import BlogDetailClient from "@/components/blog/BlogDetailClient";
+import { DEMO_BLOG } from "@/lib/demoBlog";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -55,11 +56,27 @@ const loadStaticBlogParams = async () => {
 };
 
 export async function generateStaticParams() {
-  return loadStaticBlogParams();
+  const params = await loadStaticBlogParams();
+  if (!params.some(({ slug }) => slug === DEMO_BLOG.slug)) {
+    params.push({ slug: DEMO_BLOG.slug });
+  }
+  return params;
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
+
+  if (slug === DEMO_BLOG.slug) {
+    return {
+      title: `${DEMO_BLOG.title} | A2IT`,
+      description: DEMO_BLOG.excerpt,
+      openGraph: {
+        title: `${DEMO_BLOG.title} | A2IT`,
+        description: DEMO_BLOG.excerpt,
+        images: [{ url: DEMO_BLOG.featuredImage }],
+      },
+    };
+  }
 
   try {
     const resp = await fetch(`${API}/api/blog/${slug}`, {

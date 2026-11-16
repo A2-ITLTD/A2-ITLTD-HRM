@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { Check, Copy, Share2 } from "lucide-react";
+import { DEMO_BLOG } from "@/lib/demoBlog";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -64,6 +66,7 @@ export default function BlogDetailClient({ slug }) {
   const [error, setError] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -73,6 +76,11 @@ export default function BlogDetailClient({ slug }) {
       setError(null);
       try {
         const resp = await fetch(`${API}/api/blog/${slug}`);
+        if (slug === DEMO_BLOG.slug && !resp.ok) {
+          setBlog(DEMO_BLOG);
+          setRelatedBlogs([]);
+          return;
+        }
         const data = await resp.json();
 
         if (!resp.ok) {
@@ -96,6 +104,11 @@ export default function BlogDetailClient({ slug }) {
           console.error("Error fetching related blogs:", relError);
         }
       } catch (err) {
+        if (slug === DEMO_BLOG.slug) {
+          setBlog(DEMO_BLOG);
+          setRelatedBlogs([]);
+          return;
+        }
         console.error("Error fetching blog:", err);
         setError(err.message);
       } finally {
@@ -146,9 +159,14 @@ export default function BlogDetailClient({ slug }) {
     window.open(`https://wa.me/?text=${text}%20${url}`, "_blank");
   };
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    alert("Link copied to clipboard!");
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch (copyError) {
+      console.error("Could not copy article link:", copyError);
+    }
   };
 
   if (loading) {
@@ -180,160 +198,83 @@ export default function BlogDetailClient({ slug }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
-      {/* Enhanced Breadcrumb */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/60 sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-2 text-sm text-gray-600">
-            <Link
-              href="/"
-              className="hover:text-blue-600 transition-colors flex items-center gap-1"
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                />
-              </svg>
-              Home
-            </Link>
-            <svg
-              className="w-4 h-4 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-            <Link
-              href="/blog"
-              className="hover:text-blue-600 transition-colors"
-            >
-              Blog
-            </Link>
-            <svg
-              className="w-4 h-4 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-            <span className="text-gray-900 truncate max-w-[200px] font-medium">
-              {blog.title}
-            </span>
+    <div className="min-h-screen bg-white text-slate-900">
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8 lg:px-10">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
+            <Link href="/" className="transition hover:text-blue-700">Home</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/blog" className="transition hover:text-blue-700">Ideas &amp; Insights</Link>
+            <span aria-hidden="true">/</span>
+            <span className="max-w-[45vw] truncate font-medium text-slate-800">{blog.title}</span>
           </nav>
         </div>
       </div>
 
-      {/* Article */}
-      <article className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 md:py-8">
-        {/* Enhanced Header */}
-        <header className="mb-1">
-          <div className="text-center mb-2">
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 leading-tight">
-              <span className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-clip-text text-transparent">
-                {blog.title}
-              </span>
-            </h1>
-
-            {/* Enhanced Author & Meta Info */}
-            <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 text-gray-600 mb-2 px-2 sm:px-4 md:px-0">
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="relative w-10 h-10 md:w-12 md:h-12 xl:w-14 xl:h-14 rounded-full overflow-hidden  shadow-lg">
-                  <Image
-                    src="/A2ITLogo.png"
-                    alt=""
-                    fill
-                    className="object-contain p-0.5"
-                  />
-                </div>
-                <div className="text-center sm:text-left min-w-0">
-                  <div className="font-semibold text-gray-900 text-xs sm:text-sm">
-                    A2IT Ltd
-                  </div>
-                  <div className="text-xs text-gray-500">Author</div>
-                </div>
+      <article className="pb-14 sm:pb-20">
+        <header className="mx-auto max-w-4xl px-5 pb-8 pt-10 sm:px-8 sm:pb-12 sm:pt-16 lg:px-10 lg:pt-20">
+          <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900">
+            <span aria-hidden="true">←</span> Ideas &amp; Insights
+          </Link>
+          {blog.categories?.[0] && (
+            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+              {blog.categories[0]?.name || blog.categories[0]}
+            </p>
+          )}
+          <h1 className="mt-4 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-6xl">
+            {blog.title}
+          </h1>
+          {blog.excerpt && (
+            <p className="mt-6 max-w-3xl text-lg leading-8 text-slate-600 sm:text-xl sm:leading-9">
+              {blog.excerpt}
+            </p>
+          )}
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-slate-200 pt-6">
+            <div className="flex items-center gap-3">
+              <div className="relative h-11 w-11 overflow-hidden rounded-full border border-slate-200 bg-white">
+                <Image src={blog.author?.avatar || "/A2ITLogo.png"} alt="" fill className="object-contain p-1" />
               </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                <span className="flex items-center gap-1.5 sm:gap-2 bg-white px-2 sm:px-3 md:px-4 py-1.5 rounded-full shadow-sm border border-gray-200 text-[10px] sm:text-xs">
-                  <svg
-                    className="w-4 sm:w-5 h-4 sm:h-5 text-blue-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  {formatDate(
-                    blog.publishDate || blog.createdAt || blog.publishedAt,
-                  )}
-                </span>
-                <span className="flex items-center gap-1.5 sm:gap-2 bg-white px-2 sm:px-3 md:px-4 py-1.5 rounded-full shadow-sm border border-gray-200 text-[10px] sm:text-xs">
-                  <svg
-                    className="w-4 sm:w-5 h-4 sm:h-5 text-blue-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  {getReadingMinutes(blog)} min read
-                </span>
+              <div>
+                <p className="text-sm font-semibold text-slate-900">{blog.author?.name || "A2IT Ltd"}</p>
+                <p className="mt-0.5 text-xs text-slate-500">A2IT Editorial Team</p>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
+              <span>{formatDate(blog.publishDate || blog.createdAt || blog.publishedAt)}</span>
+              <span>{getReadingMinutes(blog)} min read</span>
             </div>
           </div>
         </header>
 
-        {/* Featured Image */}
         {getImageUrl(blog.featuredImage, blog.thumbnail) && (
-          <div className="relative aspect-[5/2] mb-8 rounded-2xl overflow-hidden bg-gradient-to-br from-gray-900 to-gray-600 shadow-xl">
-            <Image
-              src={getImageUrl(blog.featuredImage, blog.thumbnail)}
-              alt={blog.title}
-              fill
-              className="object-cover hover:scale-105 transition-transform duration-500"
-              sizes="(max-width: 768px) 100vw, 800px"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
-          </div>
+          <figure className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100 sm:rounded-3xl">
+              <Image
+                src={getImageUrl(blog.featuredImage, blog.thumbnail)}
+                alt={blog.title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 1280px"
+                priority
+              />
+            </div>
+          </figure>
         )}
 
-        {/* Enhanced Content */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 py-2 sm:py-4 px-4 sm:px-8 md:px-10 mb-4 md:mb-6">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-5 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,760px)_220px] lg:justify-center lg:gap-16 lg:px-10">
           <div
-            className="prose pcyan-sm sm:prose md:pcyan-lg lg:pcyan-xl max-w-none pcyan-headings:text-gray-900 pcyan-p:text-gray-700 pcyan-p:leading-relaxed pcyan-a:text-blue-600 pcyan-a:no-underline hover:pcyan-a:underline pcyan-img:rounded-xl pcyan-strong:text-gray-900 pcyan-blockquote:border-l-blue-400 pcyan-blockquote:bg-blue-50 pcyan-blockquote:py-4 pcyan-blockquote:px-6 pcyan-blockquote:rounded-r-lg pcyan-code:text-blue-600 pcyan-code:bg-blue-50 pcyan-code:px-2 pcyan-code:py-1 pcyan-code:rounded"
+            className="blog-article-content min-w-0 text-[17px] leading-8 text-slate-700 sm:text-[18px] sm:leading-[1.9] [&_a]:font-medium [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-4 [&_blockquote]:my-10 [&_blockquote]:border-l-4 [&_blockquote]:border-blue-600 [&_blockquote]:pl-6 [&_blockquote]:text-xl [&_blockquote]:font-medium [&_blockquote]:leading-8 [&_blockquote]:text-slate-900 [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:tracking-tight [&_h2]:text-slate-950 sm:[&_h2]:text-3xl [&_h3]:mb-3 [&_h3]:mt-9 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-950 [&_img]:my-8 [&_img]:h-auto [&_img]:rounded-xl [&_li]:my-2 [&_ol]:my-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-6 [&_strong]:font-semibold [&_strong]:text-slate-950 [&_ul]:my-6 [&_ul]:list-disc [&_ul]:pl-6"
             dangerouslySetInnerHTML={{ __html: blog.content }}
           />
+          <aside className="hidden lg:block">
+            <div className="sticky top-28 border-t-2 border-blue-600 pt-5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">About this article</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">Practical perspectives from the A2IT team on technology, digital experiences, and business growth.</p>
+              <Link href="/blog" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900">
+                More insights <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </aside>
         </div>
 
         {/* Enhanced Additional Images Gallery */}
@@ -731,24 +672,25 @@ export default function BlogDetailClient({ slug }) {
 
         {/* Enhanced Tags */}
         {blog.tags && blog.tags.length > 0 && (
-          <div className="mb-12">
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8 text-center">
-              <h3 className="text-xl font-bold text-gray-900 mb-6">
-                Related Topics
-              </h3>
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+          <section className="mx-auto mt-12 max-w-3xl border-t border-slate-200 pt-7" aria-labelledby="related-topics-title">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8">
+              <div className="shrink-0">
+                <h2 id="related-topics-title" className="text-sm font-semibold text-slate-900">Related topics</h2>
+                <p className="mt-1 text-xs text-slate-500">Explore more ideas</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
                 {blog.tags.map((tag) => (
                   <Link
                     key={tag}
                     href={`/blog`}
-                    className="inline-block bg-gradient-to-r from-blue-100 to-cyan-100 hover:from-blue-200 hover:to-cyan-200 text-blue-700 font-semibold px-6 py-3 rounded-full transition-all transform hover:scale-105 shadow-sm hover:shadow-md border border-blue-200"
+                    className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                   >
-                    #{tag}
+                    {tag}
                   </Link>
                 ))}
               </div>
             </div>
-          </div>
+          </section>
         )}
       </article>
 
@@ -848,64 +790,46 @@ export default function BlogDetailClient({ slug }) {
       )}
 
       {/* Enhanced Share */}
-      <div className="mb-6">
-        <div className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-2xl shadow-lg border border-blue-100 p-8">
-          <div className="text-center mb-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
-              Share this article
-            </h3>
-            <p className="text-gray-600">Help others discover this content</p>
+      <section className="mx-auto mb-10 max-w-7xl px-5 sm:px-8 lg:px-10" aria-labelledby="share-article-title">
+        <div className="mx-auto flex max-w-4xl flex-col gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm ring-1 ring-slate-200">
+              <Share2 aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 id="share-article-title" className="text-base font-semibold text-slate-900">Share this article</h2>
+              <p className="mt-1 text-sm text-slate-500">Pass it along to someone who might find it useful.</p>
+            </div>
           </div>
-          <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={shareOnFacebook}
-              className="flex items-center gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all transform hover:scale-105 shadow-lg"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
               aria-label="Share on Facebook"
             >
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M18.77 7.46H14.5v-1.9c0-.9.6-1.1 1-1.1h3V.5h-4.33C10.24.5 9.5 3.44 9.5 5.32v2.15h-3v4h3v12h5v-12h3.85l.42-4z" />
-              </svg>
-              <span className="font-semibold">Facebook</span>
+              <span aria-hidden="true" className="font-bold text-blue-700">f</span> Facebook
             </button>
             <button
               onClick={shareOnTwitter}
-              className="flex items-center gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 bg-sky-500 hover:bg-sky-600 text-white rounded-xl transition-all transform hover:scale-105 shadow-lg"
-              aria-label="Share on Twitter"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
+              aria-label="Share on X"
             >
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M23.44 4.83c-.8.37-1.5.38-2.22.02.93-.56.98-.96 1.32-2.02-.88.52-1.86.9-2.9 1.1-.82-.88-2-1.43-3.3-1.43-2.5 0-4.55 2.04-4.55 4.54 0 .36.03.7.1 1.04-3.77-.2-7.12-2-9.36-4.75-.4.67-.6 1.45-.6 2.3 0 1.56.8 2.95 2 3.77-.74-.03-1.44-.23-2.05-.57v.06c0 2.2 1.56 4.03 3.64 4.44-.67.2-1.37.2-2.06.08.58 1.8 2.26 3.12 4.25 3.16C5.78 18.1 3.37 18.74 1 18.46c2 1.3 4.4 2.04 6.97 2.04 8.35 0 12.92-6.92 12.92-12.93 0-.2 0-.4-.02-.6.9-.63 1.96-1.22 2.56-2.14z" />
-              </svg>
-              <span className="font-semibold">Twitter</span>
+              <span aria-hidden="true" className="font-semibold">𝕏</span> X
             </button>
             <button
               onClick={shareOnWhatsApp}
-              className="flex items-center gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all transform hover:scale-105 shadow-lg"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
               aria-label="Share on WhatsApp"
             >
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-              </svg>
-              <span className="font-semibold">WhatsApp</span>
+              <span aria-hidden="true" className="font-bold text-green-700">WA</span> WhatsApp
             </button>
             <button
               onClick={copyLink}
-              className="flex items-center gap-3 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl transition-all transform hover:scale-105 shadow-lg"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-700 px-3.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               aria-label="Copy link"
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
-                />
-              </svg>
-              <span className="font-semibold">Copy Link</span>
+              {linkCopied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+              {linkCopied ? "Copied" : "Copy link"}
             </button>
           </div>
         </div>
@@ -974,7 +898,7 @@ export default function BlogDetailClient({ slug }) {
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

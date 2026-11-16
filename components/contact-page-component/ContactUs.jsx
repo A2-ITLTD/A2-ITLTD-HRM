@@ -113,7 +113,7 @@ export default function ContactUs() {
             </label>
 
             {feedback && <p role="alert" className="mt-4 text-sm text-red-600">{feedback}</p>}
-            <button type="submit" disabled={sending} className="group mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#1c1b52] px-7 text-sm font-semibold text-white shadow-sm transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={sending} className="group mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-blue-600 px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
               {sending ? "Sending..." : "Send message"}
               {!sending && <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
             </button>

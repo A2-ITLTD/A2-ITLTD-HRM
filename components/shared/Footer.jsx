@@ -140,7 +140,7 @@ const Footer = () => {
   ].filter(({ url }) => url);
 
   return (
-    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-[#1e293b] text-slate-200">
+    <footer className="relative isolate overflow-hidden border-t border-white/10 bg-[#07111f] text-slate-200">
       <div aria-hidden="true" className="footer-glow-drift pointer-events-none absolute -right-24 top-0 z-0 h-96 w-96 rounded-full bg-blue-500/15 blur-[100px]" />
       <svg aria-hidden="true" className="pointer-events-none absolute -right-24 top-0 z-0 h-full w-[65%] opacity-20" viewBox="0 0 900 600" fill="none" preserveAspectRatio="none">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((line) => (
@@ -190,7 +190,7 @@ const Footer = () => {
                   <li key={label}>
                     <Link href={href} className="group inline-flex items-center gap-1.5 text-base text-slate-300 transition-colors hover:text-white">
                       {label}
-                      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 -translate-y-0.5 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 -translate-y-0.5 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" strokeWidth={2} />
                     </Link>
                   </li>
                 ))}
@@ -203,12 +203,12 @@ const Footer = () => {
           <p className="text-sm text-slate-400">© {new Date().getFullYear()} {site.siteName}. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-2">
             {socialLinks.map(({ label, url, Icon }) => (
-              <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-white hover:bg-white/10 hover:text-white">
+              <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-white hover:bg-white/20 hover:text-white">
                 <Icon aria-hidden="true" className="h-4 w-4" />
               </a>
             ))}
             <a href="#top" className="ml-2 inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white">
-              Back to top <ArrowUp aria-hidden="true" className="h-4 w-4" />
+              Back to top <ArrowUp aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
             </a>
           </div>
         </div>

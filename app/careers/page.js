@@ -34,6 +34,18 @@ export default function CareersPage() {
   return (
     <main className="bg-white text-slate-900">
       <section className="relative isolate overflow-hidden bg-[#172033] text-white">
+        <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 hidden w-[58%] lg:block">
+          <Image
+            src="/A2IT%20Office%20Celebration%20with%20Confetti.png"
+            alt=""
+            fill
+            priority
+            sizes="58vw"
+            className="object-cover object-center"
+          />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#172033_0%,rgba(23,32,51,0.99)_36%,rgba(23,32,51,0.92)_48%,rgba(23,32,51,0.72)_62%,rgba(23,32,51,0.34)_80%,rgba(23,32,51,0.18)_100%)] lg:block" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(0deg,rgba(23,32,51,0.52),transparent_48%,rgba(23,32,51,0.22))] lg:block" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] bg-[linear-gradient(rgba(255,255,255,0.65)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.65)_1px,transparent_1px)] bg-[size:72px_72px]" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-48 -z-10 h-[34rem] w-[34rem] rounded-full bg-blue-500/20 blur-[110px]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-64 left-[38%] -z-10 h-96 w-96 rounded-full bg-blue-600/10 blur-[100px]" />
@@ -64,7 +76,7 @@ export default function CareersPage() {
               </Link>
             </div>
           </div>
-          <div className="relative mx-auto w-full max-w-[560px] lg:justify-self-end">
+          <div className="relative mx-auto w-full max-w-[560px] lg:hidden">
             <div aria-hidden="true" className="absolute -bottom-4 -right-4 -z-10 h-2/3 w-2/3 rounded-3xl bg-blue-500/20 blur-2xl sm:-bottom-5 sm:-right-5" />
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/15 bg-[#223149] shadow-[0_28px_70px_-34px_rgba(0,0,0,0.65)] sm:rounded-3xl">
               <Image

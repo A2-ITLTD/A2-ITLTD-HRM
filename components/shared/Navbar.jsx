@@ -219,6 +219,7 @@ function getServiceSummary(service) {
 const COMPANY_LINKS = [
   { title: "About A2IT", path: "/about", description: "Get to know our team and how we work." },
   { title: "Careers", path: "/careers", description: "Explore opportunities to grow your career with A2IT." },
+  { title: "Case Studies", path: "/case-studies", description: "See how we solve client challenges and deliver measurable results." },
   { title: "Ideas & insights", path: "/blog", description: "Read our latest articles and perspectives." },
   { title: "Contact our team", path: "/contact", description: "Tell us about your goals and project." },
 ];
