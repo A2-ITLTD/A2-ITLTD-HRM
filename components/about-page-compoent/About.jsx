@@ -4,6 +4,7 @@ import ValuesSection from "./ValuesSection";
 import BrandPromiseSection from "./BrandPromiseSection";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import LeadershipSection from "./LeadershipSection";
+import EngineeringPractices from "./EngineeringPractices";
 import CompanyGallery from "@/components/home-page-components/CompanyGallery";
 import Image from "next/image";
 import Link from "next/link";
@@ -88,6 +89,7 @@ const About = () => {
         buttonText="Discuss your project"
         centered
       />
+      <EngineeringPractices />
       <LeadershipSection />
       <CompanyGallery />
     </div>

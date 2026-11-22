@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Edit2, Search } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
+import SolutionManager from "@/components/dashboard/solutions/SolutionManager";
 import { promotionalPackages } from "@/components/promotion/package";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
@@ -22,6 +23,7 @@ const defaultFormData = {
 
 export default function SolutionsPage() {
   const { token, isAdmin, isModerator } = useAuth();
+  const [activeTab, setActiveTab] = useState("packages");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -234,6 +236,27 @@ export default function SolutionsPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        <div className="flex gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("packages")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${activeTab === "packages" ? "bg-[#0066ff] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+          >
+            Packages
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("solutions")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${activeTab === "solutions" ? "bg-[#0066ff] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+          >
+            Solutions
+          </button>
+        </div>
+
+        {activeTab === "solutions" ? (
+          <SolutionManager token={token} />
+        ) : (
+        <>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -448,6 +471,8 @@ export default function SolutionsPage() {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </DashboardLayout>
   );

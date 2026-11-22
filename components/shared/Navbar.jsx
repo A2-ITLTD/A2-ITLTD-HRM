@@ -10,6 +10,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Logo from "./Logo";
 import { ServiceIcon } from "@/lib/serviceIcons";
 import { fetchPublicServices } from "@/lib/api/services";
+import { cleanDescription } from "@/lib/servicesFallback";
+import { SOLUTION_COLUMNS, buildSolutionGroups } from "@/lib/solutions";
+import { fetchSolutions } from "@/lib/api/solutions";
 
 const FALLBACK_SERVICES = [
   { title: "Design & Development", path: "/services/design-development", icon: "FaLaptopCode" },
@@ -178,42 +181,13 @@ const SERVICE_SUMMARIES = {
   "ai-automation": "Use AI to streamline repetitive tasks and improve everyday processes.",
 };
 
-const SOLUTION_COLUMNS = [
-  {
-    title: "DIGITAL PLATFORMS",
-    items: [
-      { title: "Custom Web Development", description: "Websites and web applications shaped around your business.", path: "/services/design-development" },
-      { title: "Software Development", description: "Purpose-built software for your products and workflows.", path: "/services/design-development" },
-      { title: "Mobile Applications", description: "Mobile experiences for your customers and teams.", path: "/services/mobile-app" },
-      { title: "EdTech Platforms", description: "Digital learning experiences for education and training.", path: "/contact?solution=edtech-platforms" },
-    ],
-  },
-  {
-    title: "COMMERCE & MARKETPLACES",
-    items: [
-      { title: "eCommerce Solutions", description: "Online stores designed to support your business growth.", path: "/services/e-commerce" },
-      { title: "Shopify Solutions", description: "Shopify storefronts, integrations, and improvements.", path: "/services/shopify" },
-      { title: "Amazon Marketplace", description: "Support for launching and growing on Amazon.", path: "/services/amazon" },
-      { title: "eBay Marketplace", description: "Marketplace setup and growth support for eBay.", path: "/services/e-bay" },
-    ],
-  },
-  {
-    title: "BUSINESS SYSTEMS & AI",
-    items: [
-      { title: "ERP & Business Systems", description: "Connected systems to support your business operations.", path: "/services/erp" },
-      { title: "AI Integration", description: "Connect AI capabilities with your tools and workflows.", path: "/contact?solution=ai-integration" },
-      { title: "AI Automation", description: "Streamline repetitive work with practical AI workflows.", path: "/contact?solution=ai-automation" },
-      { title: "Cloud & Hosting", description: "Hosting and infrastructure for your digital products.", path: "/services/server-hosting" },
-    ],
-  },
-];
-
 function getServicePathKey(path = "") {
   return path.replace(/^\/services\//, "").replace(/^\//, "").toLowerCase();
 }
 
 function getServiceSummary(service) {
-  return service.description || SERVICE_SUMMARIES[getServicePathKey(service.path)] || "Explore how this service can support your business.";
+  const cleaned = cleanDescription(service.description);
+  return cleaned || SERVICE_SUMMARIES[getServicePathKey(service.path)] || "Explore how this service can support your business.";
 }
 
 const COMPANY_LINKS = [
@@ -245,6 +219,7 @@ export default function Navbar() {
   const [serviceDirection, setServiceDirection] = useState(1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [solutionColumns, setSolutionColumns] = useState(SOLUTION_COLUMNS);
   const reduceMotion = useReducedMotion();
   const isHomeHero = isHomePage && !isScrolled;
 
@@ -270,6 +245,26 @@ export default function Navbar() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchSolutions({ signal: controller.signal })
+      .then((items) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        setSolutionColumns(
+          buildSolutionGroups(items).map((group) => ({
+            title: group.navTitle,
+            items: group.items.map((item) => ({
+              title: item.title,
+              description: item.description,
+              path: `/solutions/#${item.key}`,
+            })),
+          })),
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -305,9 +300,13 @@ export default function Navbar() {
     setOpenMobileMenu(null);
   }, [pathname]);
 
+  const normalizePath = (value) =>
+    String(value || "").split("?")[0].replace(/\/+$/, "") || "/";
+
   const isActive = (path) =>
-    path === "/" ? pathname === "/" : pathname?.startsWith(path);
+    Boolean(pathname) && normalizePath(path) === normalizePath(pathname);
   const servicesActive = pathname?.startsWith("/services");
+  const solutionActive = pathname?.startsWith("/solutions");
   const companyActive = COMPANY_LINKS.some(({ path }) => isActive(path));
 
   const openMenu = (menu) => {
@@ -330,22 +329,29 @@ export default function Navbar() {
       ? `text-white/90 transition-colors duration-200 hover:text-white ${active ? "font-semibold text-white" : ""}`
       : `transition-colors duration-200 hover:text-[#006dff] ${active ? "font-semibold text-[#006dff]" : "text-slate-600"}`;
 
-  const renderServiceLinks = (mobile = false) =>
-    services.map(({ title, path, icon }, index) => (
-      <Link
-        href={path}
-        key={path || index}
-        onClick={closeMenus}
-        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-slate-50 hover:text-[#006dff] ${
-          isActive(path) ? "bg-blue-50 font-semibold text-[#006dff]" : "text-slate-700"
-        } ${mobile ? "text-sm" : "text-[15px]"}`}
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-100">
-          <ServiceIcon name={icon} />
-        </span>
-        {title}
-      </Link>
-    ));
+  const renderServiceLinks = (mobile = false) => {
+    const activePaths = new Set();
+    return services.map(({ title, path, icon }, index) => {
+      const pathKey = normalizePath(path);
+      const active = isActive(path) && !activePaths.has(pathKey);
+      if (active) activePaths.add(pathKey);
+      return (
+        <Link
+          href={path}
+          key={`${path || "service"}-${index}`}
+          onClick={closeMenus}
+          className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-slate-50 hover:text-[#006dff] ${
+            active ? "bg-blue-50 font-semibold text-[#006dff]" : "text-slate-700"
+          } ${mobile ? "text-sm" : "text-[15px]"}`}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-100">
+            <ServiceIcon name={icon} />
+          </span>
+          {title}
+        </Link>
+      );
+    });
+  };
 
   const allMenuServices = [...services, ...EXTRA_MENU_SERVICES].filter((service, index, all) => {
     const identity = (service.title || service.menuKey || service.path || "").trim().toLowerCase();
@@ -411,15 +417,13 @@ export default function Navbar() {
           onMouseEnter={() => openMenu("services")}
           onMouseLeave={delayCloseMenu}
         >
-          <button
-            type="button"
-            aria-expanded={openDesktopMenu === "services"}
-            onClick={() => setOpenDesktopMenu(openDesktopMenu === "services" ? null : "services")}
+          <Link
+            href="/services/"
             className={`${linkClass(servicesActive)} inline-flex items-center gap-1.5`}
           >
-              Services
+            Services
             <DropdownChevron open={openDesktopMenu === "services"} />
-          </button>
+          </Link>
         </li>
 
         <li
@@ -427,14 +431,12 @@ export default function Navbar() {
           onMouseEnter={() => openMenu("solutions")}
           onMouseLeave={delayCloseMenu}
         >
-          <button
-            type="button"
-            aria-expanded={openDesktopMenu === "solutions"}
-            onClick={() => setOpenDesktopMenu(openDesktopMenu === "solutions" ? null : "solutions")}
-            className={`${linkClass(false)} inline-flex items-center gap-1.5`}
+          <Link
+            href="/solutions/"
+            className={`${linkClass(solutionActive)} inline-flex items-center gap-1.5`}
           >
             Solutions <DropdownChevron open={openDesktopMenu === "solutions"} />
-          </button>
+          </Link>
         </li>
 
         <li>
@@ -514,26 +516,32 @@ export default function Navbar() {
                 {activeServiceGroup.services.length} AVAILABLE SERVICES
               </p>
               <div className="grid grid-cols-2 border-l border-t border-slate-200">
-                {activeServiceGroup.services.map((service) => (
-                  <Link
-                    key={service.menuKey || service.path || service.title}
-                    href={service.path}
-                    onClick={closeMenus}
-                    className={`group min-h-[136px] border-b border-r border-slate-200 px-3 py-3 transition hover:bg-slate-50 ${
-                      isActive(service.path) ? "bg-blue-50/70" : ""
-                    }`}
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className={`block text-sm font-medium leading-5 ${isActive(service.path) ? "text-blue-700" : "text-slate-950"}`}>
-                        {service.title}
-                      </span>
-                      <FiArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 translate-x-1 text-blue-700 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
-                    </span>
-                    <span className="mt-1 block text-xs leading-[18px] text-slate-600">
-                      {getServiceSummary(service)}
-                    </span>
-                  </Link>
-                ))}
+                {(() => {
+                  const activePaths = new Set();
+                  return activeServiceGroup.services.map((service) => {
+                    const pathKey = normalizePath(service.path);
+                    const active = isActive(service.path) && !activePaths.has(pathKey);
+                    if (active) activePaths.add(pathKey);
+                    return (
+                      <Link
+                        key={service.menuKey || service.path || service.title}
+                        href={service.path}
+                        onClick={closeMenus}
+                        className={`group min-h-[136px] border-b border-r border-slate-200 px-3 py-3 transition hover:bg-slate-50 ${active ? "bg-blue-50/70" : ""}`}
+                      >
+                        <span className="flex items-start justify-between gap-2">
+                          <span className={`block text-sm font-medium leading-5 ${active ? "text-blue-700" : "text-slate-950"}`}>
+                            {service.title}
+                          </span>
+                          <FiArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 translate-x-1 text-blue-700 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+                        </span>
+                        <span className="mt-1 block text-xs leading-[18px] text-slate-600">
+                          {getServiceSummary(service)}
+                        </span>
+                      </Link>
+                    );
+                  });
+                })()}
               </div>
             </motion.section>
           </AnimatePresence>
@@ -580,7 +588,7 @@ export default function Navbar() {
           className="public-mega-menu absolute left-1/2 top-full z-50 mt-3 hidden h-[calc(100vh-100px)] min-h-[360px] max-h-[720px] w-[calc(100vw-3rem)] max-w-[1280px] -translate-x-1/2 grid-cols-[3fr_1.15fr] grid-rows-[min-content] overflow-y-scroll overscroll-contain [scrollbar-gutter:stable] rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] lg:grid"
         >
           <div className="grid grid-cols-3">
-            {SOLUTION_COLUMNS.map((column) => (
+            {solutionColumns.map((column) => (
               <section key={column.title} className="border-r border-slate-200 last:border-r-0">
                 <h2 className="px-5 pb-3 pt-6 text-[11px] font-medium tracking-[0.08em] text-slate-500 lg:px-6">
                   {column.title}
@@ -618,6 +626,14 @@ export default function Navbar() {
               className="group mt-6 inline-flex w-fit items-center gap-2 border-b border-blue-600 pb-1 text-[13px] font-medium text-blue-700 hover:text-blue-800"
             >
               Discuss a solution
+              <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+            </Link>
+            <Link
+              href="/solutions/"
+              onClick={closeMenus}
+              className="group mt-3 inline-flex w-fit items-center gap-2 border-b border-slate-300 pb-1 text-[13px] font-medium text-slate-700 hover:text-blue-700"
+            >
+              View all solutions
               <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
             </Link>
           </aside>
@@ -714,31 +730,43 @@ export default function Navbar() {
           </Link>
 
           <div className="border-t border-slate-100">
-            <button
-              type="button"
-              aria-expanded={openMobileMenu === "services"}
-              onClick={() => setOpenMobileMenu(openMobileMenu === "services" ? null : "services")}
-              className="flex w-full items-center justify-between py-3 text-base hover:text-blue-700"
-            >
-              Services <DropdownChevron open={openMobileMenu === "services"} />
-            </button>
+            <div className="flex w-full items-center justify-between">
+              <Link href="/services/" onClick={closeMenus} className="py-3 text-base hover:text-blue-700">
+                Services
+              </Link>
+              <button
+                type="button"
+                aria-label="Toggle services menu"
+                aria-expanded={openMobileMenu === "services"}
+                onClick={() => setOpenMobileMenu(openMobileMenu === "services" ? null : "services")}
+                className="px-2 py-3"
+              >
+                <DropdownChevron open={openMobileMenu === "services"} />
+              </button>
+            </div>
             {openMobileMenu === "services" && (
               <div className="space-y-1 pb-3">{renderServiceLinks(true)}</div>
             )}
           </div>
 
           <div className="border-t border-slate-100">
-            <button
-              type="button"
-              aria-expanded={openMobileMenu === "solutions"}
-              onClick={() => setOpenMobileMenu(openMobileMenu === "solutions" ? null : "solutions")}
-              className="flex w-full items-center justify-between py-3 text-base hover:text-blue-700"
-            >
-              Solutions <DropdownChevron open={openMobileMenu === "solutions"} />
-            </button>
+            <div className="flex w-full items-center justify-between">
+              <Link href="/solutions/" onClick={closeMenus} className="py-3 text-base hover:text-blue-700">
+                Solutions
+              </Link>
+              <button
+                type="button"
+                aria-label="Toggle solutions menu"
+                aria-expanded={openMobileMenu === "solutions"}
+                onClick={() => setOpenMobileMenu(openMobileMenu === "solutions" ? null : "solutions")}
+                className="px-2 py-3"
+              >
+                <DropdownChevron open={openMobileMenu === "solutions"} />
+              </button>
+            </div>
             {openMobileMenu === "solutions" && (
               <div className="max-h-[55vh] space-y-4 overflow-y-auto pb-4 pl-3 pr-1">
-                {SOLUTION_COLUMNS.map((column) => (
+                {solutionColumns.map((column) => (
                   <section key={column.title}>
                     <p className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-slate-500">{column.title}</p>
                     <div className="space-y-1">

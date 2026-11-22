@@ -2,7 +2,7 @@ import StatsSection from "@/components/about-page-compoent/StatsSection";
 import Banner from "@/components/home-page-components/Banner";
 import ClientShowcase from "@/components/home-page-components/ClientShowcase";
 import ContactInvitation from "@/components/home-page-components/ContactInvitation";
-import EmployeeSection from "@/components/home-page-components/EmployeeSection";
+
 import FeaturedWork from "@/components/home-page-components/FeaturedWork";
 import GlobalReach from "@/components/home-page-components/GlobalReach";
 import HowWeWork from "@/components/home-page-components/HowWeWork";
@@ -118,7 +118,6 @@ export default async function Home() {
         <HowWeWork />
         <LaunchCTA />
         <GlobalReach />
-        <EmployeeSection />
         <ContactInvitation
           email={s.email}
           phone={s.phone}

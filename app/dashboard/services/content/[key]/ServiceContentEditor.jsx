@@ -165,6 +165,20 @@ export default function ServiceContentEditor() {
     "w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 shadow-sm focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 outline-none transition";
 
   const renderScalar = (field, value, onChange, uploadKey) => {
+    if (field.type === "toggle") {
+      const enabled = Boolean(value);
+      return (
+        <button
+          type="button"
+          onClick={() => onChange(!enabled)}
+          aria-pressed={enabled}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${enabled ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-slate-200 text-slate-600 hover:bg-slate-300"}`}
+        >
+          <span className={`h-2 w-2 rounded-full ${enabled ? "bg-white" : "bg-slate-500"}`} />
+          {enabled ? "Visible on page" : "Hidden — click to show"}
+        </button>
+      );
+    }
     if (field.type === "textarea") {
       return (
         <textarea

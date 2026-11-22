@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { GoArrowUpRight } from "react-icons/go";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
+import { slugify } from "@/lib/slugify";
 import PortfolioImpact from "./PortfolioImpact";
 import PortfolioProcess from "./PortfolioProcess";
 
@@ -22,8 +23,6 @@ const Portfolio = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const [hoveredProject, setHoveredProject] = useState(null);
   const [open, setOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [modalHiResLoaded, setModalHiResLoaded] = useState(false);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -255,13 +254,10 @@ const Portfolio = () => {
                 ? project.category
                 : [project.category].filter(Boolean);
               return (
-                <div
+                <Link
                   key={`${project.id}-${index}`}
+                  href={`/case-studies/${slugify(project.title) || project._id || project.id}/`}
                   className="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
-                  onClick={() => {
-                    setModalHiResLoaded(false);
-                    setSelectedProject(project);
-                  }}
                   onMouseEnter={() =>
                     window.innerWidth >= 768 &&
                     setHoveredProject(`${project.id}-${index}`)
@@ -332,7 +328,7 @@ const Portfolio = () => {
                       </span>
                     </div>
                   </div>
-                </div>
+                </Link>
               );
             })}
 
@@ -358,219 +354,6 @@ const Portfolio = () => {
             </div>
           </div>
 
-          {selectedProject && (
-            <div
-              className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm p-3 sm:p-4 md:p-8 overflow-y-auto"
-              onClick={() => setSelectedProject(null)}
-            >
-              <div
-                className="relative mx-auto my-auto flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#07111f] shadow-2xl shadow-black/40 lg:flex-row"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Close button (fixed to modal) */}
-                <button
-                  onClick={() => setSelectedProject(null)}
-                  className="absolute right-3 top-3 z-20 rounded-full border border-white/20 bg-[#172033] px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur transition hover:bg-slate-700"
-                >
-                  Close
-                </button>
-
-                {/* LEFT: Full image */}
-                <div className="flex h-[38vh] shrink-0 items-start justify-center overflow-y-auto bg-[#0b1728] p-4 sm:p-5 lg:h-full lg:w-[48%]">
-                  <div className="relative w-full flex items-start justify-center">
-                    {/* Low-res placeholder (usually already cached from the grid) — shows instantly */}
-                    <img
-                      src={cldImage(
-                        selectedProject.image,
-                        "f_auto,q_auto:good,w_700,c_limit",
-                      )}
-                      alt={selectedProject.title}
-                      aria-hidden="true"
-                      className={`max-w-full h-auto rounded-xl object-contain transition-opacity duration-300 ${
-                        modalHiResLoaded ? "opacity-0" : "opacity-100"
-                      }`}
-                    />
-                    {/* High-res image fades in once fully loaded */}
-                    <img
-                      src={cldImage(
-                        selectedProject.image,
-                        "f_auto,q_auto:best,dpr_auto,w_1600,c_limit",
-                      )}
-                      alt={selectedProject.title}
-                      onLoad={() => setModalHiResLoaded(true)}
-                      className={`absolute inset-0 mx-auto max-w-full h-auto rounded-xl object-contain transition-opacity duration-500 ${
-                        modalHiResLoaded ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    {/* Spinner while the hi-res version is still loading */}
-                    {!modalHiResLoaded && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-300/30 border-t-blue-400" />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* RIGHT: Details */}
-                <div className="lg:w-[52%] p-5 sm:p-7 md:p-8 space-y-5 overflow-y-auto">
-                  {/* Title + description */}
-                  <div>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white leading-tight pr-16">
-                      {selectedProject.title}
-                    </h3>
-                    <p className="mt-2 text-[#c8c8e8] text-sm sm:text-base leading-relaxed">
-                      {selectedProject.description}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {(Array.isArray(selectedProject.category)
-                      ? selectedProject.category
-                      : [selectedProject.category]
-                    ).map((cat, idx) => (
-                      <span
-                        key={`modal-cat-${idx}`}
-                        className="rounded-full bg-blue-600 px-3 py-1 text-xs font-medium text-white"
-                      >
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                    <div className="bg-white/5 rounded-xl p-3 sm:p-4 border border-white/5">
-                      <p className="text-blue-200">Duration</p>
-                      <p className="text-white font-semibold">
-                        {selectedProject.duration || "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-white/5 rounded-xl p-3 sm:p-4 border border-white/5">
-                      <p className="text-blue-200">Team Size</p>
-                      <p className="text-white font-semibold">
-                        {selectedProject.teamSize || "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-white/5 rounded-xl p-3 sm:p-4 border border-white/5">
-                      <p className="text-blue-200">Role</p>
-                      <p className="text-white font-semibold">
-                        {selectedProject.role || "N/A"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-base sm:text-lg font-semibold text-white mb-2">
-                      Technologies
-                    </h4>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedProject.technologies?.map((tech, idx) => (
-                        <span
-                          key={`modal-tech-${idx}`}
-                          className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-slate-200"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {(selectedProject.challenge ||
-                    selectedProject.solution ||
-                    selectedProject.result) && (
-                    <div className="grid grid-cols-1 gap-3">
-                      {selectedProject.challenge && (
-                        <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                          <h4 className="mb-1.5 text-sm font-semibold text-blue-300">
-                            Challenge
-                          </h4>
-                          <p className="text-[#c8c8e8] leading-relaxed text-sm">
-                            {selectedProject.challenge}
-                          </p>
-                        </div>
-                      )}
-
-                      {selectedProject.solution && (
-                        <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                          <h4 className="mb-1.5 text-sm font-semibold text-blue-300">
-                            Solution
-                          </h4>
-                          <p className="text-[#c8c8e8] leading-relaxed text-sm">
-                            {selectedProject.solution}
-                          </p>
-                        </div>
-                      )}
-
-                      {selectedProject.result && (
-                        <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                          <h4 className="mb-1.5 text-sm font-semibold text-blue-300">
-                            Results
-                          </h4>
-                          <p className="text-[#c8c8e8] leading-relaxed text-sm">
-                            {selectedProject.result}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {selectedProject.features?.length > 0 && (
-                    <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                      <h4 className="text-base sm:text-lg font-semibold text-white mb-2">
-                        Features
-                      </h4>
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#c8c8e8]">
-                        {selectedProject.features.map((feature, idx) => (
-                          <li
-                            key={`modal-feature-${idx}`}
-                            className="flex gap-2"
-                          >
-                            <span className="mt-1 text-blue-300">•</span>
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {selectedProject.metrics?.length > 0 && (
-                    <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                      <h4 className="text-base sm:text-lg font-semibold text-white mb-3">
-                        Metrics
-                      </h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {selectedProject.metrics.map((metric, idx) => (
-                          <div
-                            key={`modal-metric-${idx}`}
-                            className="rounded-lg border border-white/10 bg-white/5 p-3 text-center"
-                          >
-                            <p className="text-lg font-bold text-blue-300">
-                              {metric.value}
-                            </p>
-                            <p className="mt-1 text-xs text-blue-200">
-                              {metric.label}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedProject.link && (
-                    <div>
-                      <a
-                        href={selectedProject.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-2 font-semibold text-white shadow-lg transition hover:bg-blue-700"
-                      >
-                        Visit Project
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 

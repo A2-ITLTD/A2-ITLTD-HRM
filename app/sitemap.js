@@ -1,3 +1,6 @@
+import { getCaseStudies } from "@/lib/caseStudies";
+import { fetchPublicServices } from "@/lib/api/services";
+
 export const dynamic = "force-static";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://a2itltd.com";
@@ -28,6 +31,8 @@ const staticRoutes = [
   { path: "/services/shopify", priority: 0.7, changeFrequency: "monthly" },
   { path: "/services/social-media", priority: 0.7, changeFrequency: "monthly" },
   { path: "/portfolio", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/case-studies", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/solutions", priority: 0.8, changeFrequency: "weekly" },
   { path: "/promotions/website", priority: 0.6, changeFrequency: "monthly" },
   { path: "/blog", priority: 0.8, changeFrequency: "daily" },
   { path: "/contact", priority: 0.6, changeFrequency: "yearly" },
@@ -103,5 +108,23 @@ export default async function sitemap() {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...blogEntries];
+  const caseStudies = await getCaseStudies();
+  const caseStudyEntries = caseStudies.map((study) => ({
+    url: toUrl(`/case-studies/${study.slug}`),
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  const services = await fetchPublicServices();
+  const serviceEntries = services
+    .filter((service) => typeof service.path === "string" && service.path.startsWith("/services/"))
+    .map((service) => ({
+      url: toUrl(service.path.replace(/\/$/, "")),
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
+
+  return [...staticEntries, ...blogEntries, ...caseStudyEntries, ...serviceEntries];
 }

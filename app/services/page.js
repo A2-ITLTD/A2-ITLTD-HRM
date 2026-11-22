@@ -45,12 +45,17 @@ export const metadata = {
   },
 };
 
-export default function ServicesPage() {
+import ServicesHub from "@/components/services/ServicesHub";
+import { getHubCategories, getHubServices } from "@/lib/servicesFallback";
+
+export default async function ServicesPage() {
+  const services = await getHubServices();
+  const categories = await getHubCategories(services);
+
   return (
     <>
-      <h1 className="text-3xl font-bold mb-6">Our Services</h1>
-      {/* Render your service categories/components here */}
-      
+      <ServicesHub services={services} categories={categories} />
+
       {/* 🔹 Schema Markup for Services */}
       <script
         type="application/ld+json"

@@ -215,10 +215,102 @@ select option {
   animation: teamWaveGlow 6s ease-in-out infinite;
 }
 
+@keyframes blogFanFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+
+@keyframes blogChipFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+.blog-fan-card-left {
+  animation: blogFanFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.blog-fan-card-right {
+  animation: blogFanFloat 7.5s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+.blog-fan-card-center {
+  animation: blogFanFloat 8s ease-in-out infinite;
+  animation-delay: -1.5s;
+  will-change: transform;
+}
+
+.blog-hero-chip {
+  animation: blogChipFloat 5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.case-study-hero-float {
+  animation: blogFanFloat 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.case-study-mock-float {
+  animation: blogFanFloat 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.service-hero-float {
+  animation: blogFanFloat 8s ease-in-out infinite;
+  animation-delay: -2s;
+  will-change: transform;
+}
+
+@keyframes solutionIconFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+.solution-icon-float {
+  animation: solutionIconFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.solution-card-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.solution-card-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 35%), transparent);
+  transition: transform 700ms ease;
+}
+
+.solution-card-shine:hover::after {
+  transform: translateX(100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .footer-glow-drift,
   .team-wave-motion,
-  .team-wave-glow {
+  .team-wave-glow,
+  .blog-fan-card-left,
+  .blog-fan-card-right,
+  .blog-fan-card-center,
+  .blog-hero-chip,
+  .case-study-hero-float,
+  .case-study-mock-float,
+  .service-hero-float,
+  .solution-icon-float {
+    animation: none;
+  }
+
+  .solution-card-shine::after {
+    transition: none;
+  }
+
+  .route-skeleton .animate-pulse {
     animation: none;
   }
 }

@@ -3,12 +3,44 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Code2, Lightbulb, Search, ShoppingCart, Target } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { DEMO_BLOG } from "@/lib/demoBlog";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const BLOGS_PER_PAGE = 9;
+
+const HERO_FALLBACK_POSTS = [
+  {
+    _id: "hero-fallback-strategy",
+    slug: "7-essential-website-features-for-a-successful-digital-business",
+    title: "7 Essential Website Features for a Successful Digital Business",
+    excerpt: "Discover how a modern website can build trust, improve customer experience, and support sustainable business growth.",
+    featuredImage: "/assets/BlogImg/1.avif",
+    categories: ["Strategy"],
+    publishDate: "2026-10-25T00:00:00.000Z",
+    readingTime: 5,
+  },
+  {
+    _id: "hero-fallback-software",
+    slug: "the-benefits-of-cloud-based-hrm-for-small-businesses",
+    title: "The Benefits of Cloud-Based HRM for Small Businesses",
+    excerpt: "See how cloud HR tools help small teams save time, reduce admin work, and make better people decisions.",
+    featuredImage: "/assets/BlogImg/2.avif",
+    categories: ["Software"],
+    publishDate: "2026-10-25T00:00:00.000Z",
+    readingTime: 5,
+  },
+  DEMO_BLOG,
+];
+
+const HERO_CHIPS = [
+  { label: "Strategy", icon: Target, position: "left-[6%] top-[2%]" },
+  { label: "Commerce", icon: ShoppingCart, position: "right-[2%] top-[9%]" },
+  { label: "Software", icon: Code2, position: "left-[0%] bottom-[15%]" },
+  { label: "Insights", icon: Lightbulb, position: "right-[3%] bottom-[2%]" },
+];
 
 const getImageUrl = (featuredImage, thumbnail) => {
   if (typeof featuredImage === "string") return featuredImage;
@@ -83,6 +115,58 @@ function ArticleImage({ blog, priority = false, className = "" }) {
   );
 }
 
+function HeroArticleCard({ blog, compact = false }) {
+  const imageUrl = getImageUrl(blog.featuredImage, blog.thumbnail);
+  return (
+    <Link
+      href={getBlogHref(blog)}
+      className="group block overflow-hidden rounded-2xl bg-white shadow-2xl shadow-black/50 ring-1 ring-white/25 transition-shadow hover:shadow-blue-500/30"
+    >
+      <div className="relative h-[92px] overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-800 sm:h-[110px]">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={blog.title || "A2IT article"}
+            fill
+            sizes="(max-width: 640px) 180px, 240px"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0 grid place-items-center">
+            <span className="text-3xl font-bold tracking-tight text-white/30">A2IT</span>
+          </div>
+        )}
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-blue-950/45 via-transparent to-transparent" />
+      </div>
+      <div className={compact ? "p-2.5" : "p-3 sm:p-3.5"}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">{getPrimaryCategory(blog)}</span>
+          <span className="shrink-0 text-[10px] text-slate-500">{getReadingMinutes(blog)} min read</span>
+        </div>
+        <h3 className={`mt-2 line-clamp-3 font-bold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-blue-700 ${compact ? "text-[12px]" : "text-[13px] sm:text-[14px]"}`}>
+          {blog.title}
+        </h3>
+        {!compact && (
+          <p className="mt-1.5 line-clamp-2 text-[10px] leading-4 text-slate-500 sm:text-[11px]">
+            {getExcerpt(blog, 90)}
+          </p>
+        )}
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10px] text-slate-500">
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <CalendarDays aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <span className="truncate">{formatDate(blog.publishDate || blog.createdAt || blog.publishedAt)}</span>
+          </span>
+          {!compact && (
+            <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-blue-700">
+              Read article <ArrowRight aria-hidden="true" className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 export default function BlogListClient() {
   const [blogs, setBlogs] = useState([]);
   const [featuredBlogs, setFeaturedBlogs] = useState([]);
@@ -95,6 +179,7 @@ export default function BlogListClient() {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const postsSectionRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -194,14 +279,18 @@ export default function BlogListClient() {
   };
 
   const featured = featuredBlogs[0];
+  const heroPosts = [featured, ...blogs, ...HERO_FALLBACK_POSTS]
+    .filter(Boolean)
+    .filter((post, index, list) => list.findIndex((item) => (item._id || item.id || item.slug) === (post._id || post.id || post.slug)) === index)
+    .slice(0, 3);
 
   return (
     <main className="min-h-screen bg-[#f5f7fa] text-[#172033]">
       <section className="relative isolate overflow-hidden bg-[#07111f] text-white">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[32rem] w-[32rem] rounded-full bg-blue-600/20 blur-[110px]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] bg-[linear-gradient(rgba(255,255,255,0.65)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.65)_1px,transparent_1px)] bg-[size:72px_72px]" />
-        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-18 lg:px-10 lg:py-20">
-          <div className="max-w-3xl">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-18 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-10 lg:py-20">
+          <div className="relative z-10 max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300 sm:text-sm">A2IT insights</p>
             <h1 className="mt-4 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-5xl lg:text-6xl">
               Ideas and insight for what’s next.
@@ -232,6 +321,72 @@ export default function BlogListClient() {
               </div>
             </form>
           </div>
+
+          <motion.div
+            initial={{ opacity: 0, x: shouldReduceMotion ? 0 : 24, scale: shouldReduceMotion ? 1 : 0.98 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.12, ease: "easeOut" }}
+            className="relative mx-auto h-[350px] w-full max-w-[620px] sm:h-[400px] lg:h-[430px]"
+          >
+            <svg aria-hidden="true" viewBox="0 0 620 430" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+              <defs>
+                <linearGradient id="blog-hero-orbit" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#60a5fa" stopOpacity="0" />
+                  <stop offset="0.5" stopColor="#60a5fa" stopOpacity="0.5" />
+                  <stop offset="1" stopColor="#3b82f6" stopOpacity="0.05" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="310" cy="245" rx="258" ry="118" fill="none" stroke="url(#blog-hero-orbit)" strokeWidth="1.2" transform="rotate(-14 310 245)" />
+              <ellipse cx="310" cy="235" rx="288" ry="150" fill="none" stroke="url(#blog-hero-orbit)" strokeWidth="0.8" opacity="0.55" transform="rotate(-10 310 235)" />
+            </svg>
+            <div aria-hidden="true" className="pointer-events-none absolute bottom-[6%] left-1/2 h-16 w-2/3 -translate-x-1/2 rounded-full bg-blue-500/30 blur-2xl" />
+
+            <motion.div
+              initial={{ opacity: 0, y: 26, rotate: -9, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotate: -9, scale: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute left-[2%] top-[20%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
+            >
+              <div className="blog-fan-card-left">
+                <HeroArticleCard blog={heroPosts[1] || DEMO_BLOG} compact />
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 26, rotate: 9, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotate: 9, scale: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute right-[1%] top-[22%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
+            >
+              <div className="blog-fan-card-right">
+                <HeroArticleCard blog={heroPosts[2] || DEMO_BLOG} compact />
+              </div>
+            </motion.div>
+
+            <div className="absolute left-1/2 top-[8%] z-20 w-[180px] -translate-x-1/2 sm:w-[210px] lg:w-[235px]">
+              <motion.div
+                initial={{ opacity: 0, y: 30, rotate: -2, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, rotate: -2, scale: 1 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="blog-fan-card-center">
+                  <HeroArticleCard blog={heroPosts[0] || DEMO_BLOG} />
+                </div>
+              </motion.div>
+            </div>
+
+            {HERO_CHIPS.map(({ label, icon: Icon, position }, index) => (
+              <div key={label} className={`absolute z-30 ${position}`}>
+                <div
+                  className="blog-hero-chip inline-flex items-center gap-2 rounded-full border border-blue-400/60 bg-[#0b1830] px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg shadow-blue-950/40 sm:text-xs"
+                  style={{ animationDelay: `-${index * 1.3}s` }}
+                >
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5 text-blue-300" />
+                  {label}
+                </div>
+              </div>
+            ))}
+          </motion.div>
         </div>
       </section>
 

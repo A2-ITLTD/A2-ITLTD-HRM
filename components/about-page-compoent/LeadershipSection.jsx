@@ -31,6 +31,17 @@ function getTeamPhoto(member) {
   return localTeamPhotos.find(({ match }) => name.includes(match))?.src || member.image;
 }
 
+const waveDots = [];
+for (let row = 0; row < 25; row += 1) {
+  for (let column = 0; column <= 60; column += 1) {
+    const x = column * 20;
+    const y = 205 + row * 17 + Math.sin(column * 0.13 + row * 0.09) * 58;
+    const waveCenter = 385 + Math.sin(column * 0.115) * 92;
+    const distance = Math.abs(y - waveCenter);
+    waveDots.push({ x, y, bright: distance < 38, glow: distance < 13 });
+  }
+}
+
 function ProfileCard({ name, title, image, objectPosition = "center top", index, reduceMotion, priority = false }) {
   return (
     <motion.article
@@ -66,8 +77,8 @@ function ProfileCard({ name, title, image, objectPosition = "center top", index,
         )}
       </div>
       <div className="pt-4 text-center sm:pt-5">
-        <h3 className="text-base font-semibold tracking-tight text-[#172033] sm:text-lg">{name}</h3>
-        <p className="mt-1 text-xs font-medium text-[#2563eb] sm:text-sm">{title}</p>
+        <h3 className="text-base font-semibold tracking-tight text-white sm:text-lg">{name}</h3>
+        <p className="mt-1 text-xs font-medium text-blue-300 sm:text-sm">{title}</p>
       </div>
     </motion.article>
   );
@@ -113,8 +124,42 @@ export default function LeadershipSection() {
   }, []);
 
   return (
-    <section className="bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24" aria-labelledby="leadership-heading">
-      <div className="mx-auto max-w-7xl">
+    <section className="relative isolate overflow-hidden bg-[#0b1728] py-16 text-white sm:py-20 lg:py-24" aria-labelledby="leadership-heading">
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-25" viewBox="0 0 1200 800" fill="none" preserveAspectRatio="none">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((line) => (
+          <path key={line} d={`M${650 + line * 34} 850 C${760 + line * 24} ${600 - line * 18}, ${840 + line * 20} ${270 - line * 10}, 1240 ${-80 + line * 52}`} stroke="white" strokeWidth="1" />
+        ))}
+        {[0, 1, 2, 3].map((line) => (
+          <path key={`lower-${line}`} d={`M-50 ${660 + line * 34} C${210 + line * 26} ${580 + line * 20}, ${410 + line * 20} ${760 + line * 8}, 680 850`} stroke="white" strokeWidth="1" />
+        ))}
+      </svg>
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-hidden opacity-90" viewBox="0 0 1200 800" fill="none" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="leadership-wave-glow">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <g className="team-wave-glow">
+          <circle cx="390" cy="370" r="125" fill="url(#leadership-wave-glow)" />
+          <circle cx="850" cy="415" r="145" fill="url(#leadership-wave-glow)" />
+        </g>
+        <g className="team-wave-motion">
+          {waveDots.map(({ x, y, bright, glow }, index) => (
+            <circle
+              key={index}
+              cx={x}
+              cy={y}
+              r={glow ? 2.2 : bright ? 1.8 : 1.35}
+              fill={glow ? "#67e8f9" : bright ? "#38bdf8" : "#2563eb"}
+              opacity={glow ? 0.92 : bright ? 0.64 : 0.24}
+            />
+          ))}
+        </g>
+      </svg>
+
+      <div className="relative z-10 mx-auto max-w-7xl">
+        <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-[#0b1728]/25 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.2)] sm:p-8 lg:p-12">
         <motion.header
           initial={{ opacity: 0, y: reduceMotion ? 0 : 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -122,13 +167,13 @@ export default function LeadershipSection() {
           transition={{ duration: reduceMotion ? 0 : 0.55 }}
           className="mb-10 text-center sm:mb-14"
         >
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#2563eb] sm:text-sm">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-blue-300 sm:text-sm">
             A2IT leadership
           </p>
-          <h2 id="leadership-heading" className="text-balance text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl lg:text-5xl">
+          <h2 id="leadership-heading" className="text-balance text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl lg:text-5xl">
             Our leadership team
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base sm:leading-7">
             Meet the people guiding our work and bringing great ideas to life.
           </p>
         </motion.header>
@@ -144,15 +189,16 @@ export default function LeadershipSection() {
             {loading
               ? [0, 1, 2].map((item) => (
                   <div key={item} className="animate-pulse" aria-hidden="true">
-                    <div className="aspect-square bg-slate-100" />
-                    <div className="mt-4 h-5 w-2/3 bg-slate-100" />
-                    <div className="mt-2 h-3 w-1/3 bg-slate-100" />
+                    <div className="aspect-square bg-white/10" />
+                    <div className="mt-4 h-5 w-2/3 rounded bg-white/10" />
+                    <div className="mt-2 h-3 w-1/3 rounded bg-white/10" />
                   </div>
                 ))
               : teamMembers.map((member, index) => (
                   <ProfileCard key={member.id} {...member} index={index + 2} reduceMotion={reduceMotion} />
                 ))}
           </div>
+        </div>
         </div>
       </div>
     </section>
