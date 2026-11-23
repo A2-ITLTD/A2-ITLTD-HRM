@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteSettings } from "@/context/SiteSettingsContext";
 import {
   LogOut,
   Menu,
@@ -11,7 +13,7 @@ import {
   Settings,
   Users,
   ShoppingCart,
-  Image,
+  Image as ImageIcon,
   TrendingUp,
   Globe,
 } from "lucide-react";
@@ -30,7 +32,7 @@ const DashboardNavLink = ({ item, pathname, onClick }) => {
       aria-current={isActive ? "page" : undefined}
       className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${
         isActive
-          ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-white"
+          ? "bg-[#2563eb] text-white shadow-sm shadow-blue-500/20"
           : "text-slate-700 hover:bg-slate-100"
       }`}
     >
@@ -45,6 +47,7 @@ const DashboardNav = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { logout, user } = useAuth();
+  const { logo, siteName } = useSiteSettings();
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -71,7 +74,7 @@ const DashboardNav = () => {
     {
       id: "portfolio",
       label: "Manage Portfolio",
-      icon: Image,
+      icon: ImageIcon,
       href: "/dashboard/portfolio",
     },
     {
@@ -90,7 +93,7 @@ const DashboardNav = () => {
     {
       id: "projects",
       label: "Promotional Projects",
-      icon: Image,
+      icon: ImageIcon,
       href: "/dashboard/projects",
     },
 
@@ -103,19 +106,19 @@ const DashboardNav = () => {
     {
       id: "media",
       label: "All Media",
-      icon: Image,
+      icon: ImageIcon,
       href: "/dashboard/media",
     },
     {
       id: "client-showcase",
       label: "Client Showcase",
-      icon: Image,
+      icon: ImageIcon,
       href: "/dashboard/client-showcase",
     },
     {
       id: "company-gallery",
       label: "Manage Company Gallery",
-      icon: Image,
+      icon: ImageIcon,
       href: "/dashboard/company-gallery",
     },
     ...(user?.role === "admin"
@@ -161,11 +164,15 @@ const DashboardNav = () => {
         >
           <Menu className="h-6 w-6" />
         </button>
-        <Link
-          href="/dashboard"
-          className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] to-[#0066ff]"
-        >
-          A2IT Dashboard
+        <Link href="/dashboard" aria-label="A2IT Dashboard home">
+          <Image
+            src={logo || "/A2ITLogo.png"}
+            alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
+            width={120}
+            height={40}
+            unoptimized
+            className="h-8 w-auto"
+          />
         </Link>
       </header>
 
@@ -177,11 +184,15 @@ const DashboardNav = () => {
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 p-6 pb-4">
-          <Link
-            href="/dashboard"
-            className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] to-[#0066ff]"
-          >
-            A2IT Dashboard
+          <Link href="/dashboard" aria-label="A2IT Dashboard home">
+            <Image
+              src={logo || "/A2ITLogo.png"}
+              alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
+              width={120}
+              height={40}
+              unoptimized
+              className="h-9 w-auto"
+            />
           </Link>
           <button
             onClick={() => setMobileMenuOpen(false)}
@@ -211,7 +222,7 @@ const DashboardNav = () => {
             <p className="truncate font-semibold text-slate-900">
               {user?.name}
             </p>
-            <p className="text-xs capitalize text-cyan-600">{user?.role}</p>
+            <p className="text-xs capitalize text-[#2563eb]">{user?.role}</p>
           </div>
           <button
             onClick={handleLogout}
