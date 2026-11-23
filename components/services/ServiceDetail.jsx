@@ -8,6 +8,12 @@ import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
 import { SERVICE_CONTENT_DEFAULTS, serviceContentKey } from "@/lib/serviceContent/registry";
 import { useSectionContent } from "@/lib/serviceContent/useSectionContent";
+import {
+  getDisplayValue,
+  getLabel,
+  recordsFor,
+} from "@/lib/api/trackRecords";
+import { useTrackRecords } from "@/lib/trackRecords/useTrackRecords";
 
 const serviceHref = (path) => `${String(path || "/services").replace(/\/$/, "")}/`;
 
@@ -37,6 +43,7 @@ function Eyebrow({ children }) {
 export default function ServiceDetail({ service, slug, related = [] }) {
   const shouldReduceMotion = useReducedMotion();
   const [openFaq, setOpenFaq] = useState(0);
+  const trackRecords = useTrackRecords();
 
   const defaults = useMemo(
     () => ({
@@ -56,12 +63,10 @@ export default function ServiceDetail({ service, slug, related = [] }) {
         { title: "Launch & improve", desc: "We ship, measure the results, and keep improving what matters." },
       ],
       statsHeading: "Why A2IT",
-      stats: [
-        { value: "10+", label: "Years of experience" },
-        { value: "200+", label: "Projects delivered" },
-        { value: "100+", label: "Happy clients" },
-        { value: "24/7", label: "Support available" },
-      ],
+      stats: recordsFor(trackRecords, "services").map((record) => ({
+        value: getDisplayValue(record),
+        label: getLabel(record, "services"),
+      })),
       faqHeading: "Frequently asked questions",
       faqs: [
         { q: `What does ${service.title} include?`, a: service.description },
@@ -73,7 +78,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
       ctaDesc: "Tell us about your project and we’ll show you the right way forward.",
       ctaButton: "Talk to our team",
     }),
-    [service],
+    [service, trackRecords],
   );
 
   const content = useSectionContent(serviceContentKey(slug), defaults);

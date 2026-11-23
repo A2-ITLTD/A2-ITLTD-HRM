@@ -18,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 export default function ImageUploadFactory({
   type = "employees",
   onImageUploaded,
+  onUploaded,
   currentImage = null,
   label = "Upload Image",
   accept = "image/*",
@@ -75,6 +76,7 @@ export default function ImageUploadFactory({
       const data = await response.json();
 
       if (data.success) {
+        onUploaded?.(data);
         onImageUploaded(data.url);
         setError(null);
       } else {
@@ -92,6 +94,7 @@ export default function ImageUploadFactory({
 
   const handleRemove = () => {
     setPreview(null);
+    onUploaded?.(null);
     onImageUploaded(null);
   };
 

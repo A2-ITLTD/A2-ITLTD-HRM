@@ -9,7 +9,18 @@ import CompanyGallery from "@/components/home-page-components/CompanyGallery";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-const About = () => {
+import {
+  defaultTrackRecords,
+  getDisplayValue,
+  getLabel,
+  recordsFor,
+} from "@/lib/api/trackRecords";
+const About = ({ trackRecords }) => {
+  const records = recordsFor(
+    trackRecords?.length ? trackRecords : defaultTrackRecords(),
+    "about",
+  );
+
   return (
     <div className="bg-white text-black">
       {/* Hero Section */}
@@ -65,15 +76,10 @@ const About = () => {
 
       <section aria-label="A2IT at a glance" className="relative z-10 mx-auto -mt-8 w-full max-w-7xl px-5 sm:-mt-10 sm:px-8 lg:px-10">
         <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["5+", "Years of experience"],
-            ["200+", "Projects delivered"],
-            ["100+", "Clients worldwide"],
-            ["8+", "Industries served"],
-          ].map(([value, label], index) => (
-            <div key={label} className={`px-5 py-6 text-center sm:px-7 sm:py-7 ${index > 0 ? "border-t border-slate-200 sm:border-t-0 lg:border-l lg:border-t-0" : ""} ${index >= 2 ? "sm:border-t sm:border-slate-200 lg:border-t-0" : ""} ${index % 2 === 1 ? "sm:border-l sm:border-slate-200" : ""}`}>
-              <p className="text-3xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-4xl">{value}</p>
-              <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base">{label}</p>
+          {records.map((record, index) => (
+            <div key={record.key} className={`px-5 py-6 text-center sm:px-7 sm:py-7 ${index > 0 ? "border-t border-slate-200 sm:border-t-0 lg:border-l lg:border-t-0" : ""} ${index >= 2 ? "sm:border-t sm:border-slate-200 lg:border-t-0" : ""} ${index % 2 === 1 ? "sm:border-l sm:border-slate-200" : ""}`}>
+              <p className="text-3xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-4xl">{getDisplayValue(record)}</p>
+              <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base">{getLabel(record, "about")}</p>
             </div>
           ))}
         </div>

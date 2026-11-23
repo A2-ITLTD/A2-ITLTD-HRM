@@ -108,7 +108,7 @@ export default function Page() {
 
         <div className="relative z-10 shrink-0">
           <Image
-            src={logo || "/A2ITLogo.png"}
+            src={logo || "/logo/A2ITLogo.png"}
             alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
             width={130}
             height={40}
@@ -258,7 +258,7 @@ export default function Page() {
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <Image
-              src={logo || "/A2ITLogo.png"}
+              src={logo || "/logo/A2ITLogo.png"}
               alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
               width={130}
               height={40}

@@ -232,7 +232,7 @@ export default function BlogDetailClient({ slug }) {
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-slate-200 pt-6">
             <div className="flex items-center gap-3">
               <div className="relative h-11 w-11 overflow-hidden rounded-full border border-slate-200 bg-white">
-                <Image src={blog.author?.avatar || "/A2ITLogo.png"} alt="" fill className="object-contain p-1" />
+                <Image src={blog.author?.avatar || "/logo/A2ITLogo.png"} alt="" fill className="object-contain p-1" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-900">{blog.author?.name || "A2IT Ltd"}</p>

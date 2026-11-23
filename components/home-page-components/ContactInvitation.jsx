@@ -37,11 +37,14 @@ export default function ContactInvitation({ email, phone, address, social = {}, 
     setSending(true);
     setFeedback("");
     try {
-      const response = await fetch("https://a2it-dashboard-backend.vercel.app/api/send-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/send-email`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        },
+      );
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Could not send your message. Please try again.");
       router.push("/thank-you");

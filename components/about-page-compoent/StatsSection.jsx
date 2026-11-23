@@ -5,18 +5,18 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import CountUp from "react-countup";
 import { useInView } from "react-intersection-observer";
+import {
+  getDisplayValue,
+  getLabel,
+  recordsFor,
+} from "@/lib/api/trackRecords";
+import { useTrackRecords } from "@/lib/trackRecords/useTrackRecords";
 
-const metrics = [
-  { count: 5, suffix: "+", label: "Years of experience" },
-  { count: 200, suffix: "+", label: "Projects delivered" },
-  { count: 100, suffix: "+", label: "Clients worldwide" },
-  { count: 8, suffix: "+", label: "Industries served" },
-];
-
-function Metric({ count, suffix, label, index }) {
+function Metric({ record, index }) {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.5 });
   const isSecondRow = index >= 2;
   const isSecondColumn = index % 2 === 1;
+  const display = getDisplayValue(record);
 
   return (
     <div
@@ -26,17 +26,32 @@ function Metric({ count, suffix, label, index }) {
       } ${isSecondColumn ? "border-l border-slate-200 pl-3 sm:pl-5" : "pr-3 sm:pr-5"}`}
     >
       <p className="text-4xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-5xl lg:text-[3.5rem]">
-        {inView ? <CountUp end={count} duration={2.2} separator="," /> : "0"}
-        <span className="text-blue-600">{suffix}</span>
+        {!inView
+          ? "0"
+          : record.countUp && record.value !== undefined ? (
+              <CountUp
+                end={record.value}
+                duration={record.duration || 2.2}
+                separator=","
+              />
+            ) : (
+              display
+            )}
+        {inView && record.countUp ? (
+          <span className="text-blue-600">{record.suffix}</span>
+        ) : null}
       </p>
       <p className="mt-2 text-base font-medium text-slate-600 sm:text-lg">
-        {label}
+        {getLabel(record, "home")}
       </p>
     </div>
   );
 }
 
 export default function StatsSection() {
+  const records = useTrackRecords();
+  const metrics = recordsFor(records, "home");
+
   return (
     <section className="relative z-10 bg-slate-50 pb-8 pt-16 sm:pb-10 sm:pt-24">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 md:grid-cols-2 md:gap-9 lg:grid-cols-[0.9fr_1.1fr] lg:px-10">
@@ -64,7 +79,7 @@ export default function StatsSection() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {metrics.map((metric, index) => (
-            <Metric key={metric.label} {...metric} index={index} />
+            <Metric key={metric.key} record={metric} index={index} />
           ))}
         </div>
       </div>

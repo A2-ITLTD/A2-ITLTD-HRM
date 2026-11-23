@@ -48,7 +48,7 @@ const MissionAndTeam = () => {
 
           <div aria-hidden="true" className="absolute left-1/2 top-1/2 z-10 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white bg-white shadow-lg md:flex">
             <Image
-              src="/a2it_round_favicon.png"
+              src="/logo/a2it_round_favicon.png"
               alt=""
               width={64}
               height={64}

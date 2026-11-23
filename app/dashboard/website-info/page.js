@@ -2,33 +2,38 @@
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { motion } from "framer-motion";
-import { Globe, Save } from "lucide-react";
-import DashboardLayout from "../components/DashboardLayout";
+import { Card, Input, PageHeader, Button } from "@/components/dashboard/ui";
+import toast from "react-hot-toast";
 import ImageUploadFactory from "../components/forms/ImageUploadFactory";
 
 const EMPTY = {
   siteName: "",
-  tagline: "",
   description: "",
-  siteUrl: "",
   logo: "",
+  logoPublicId: "",
   favicon: "",
+  faviconPublicId: "",
   email: "",
   phone: "",
   address: "",
   latitude: "",
   longitude: "",
-  social: { facebook: "", twitter: "", linkedin: "", instagram: "", youtube: "" },
+  social: {
+    facebook: "",
+    twitter: "",
+    linkedin: "",
+    instagram: "",
+    youtube: "",
+  },
 };
+
+const SOCIAL_KEYS = Object.keys(EMPTY.social);
 
 export default function WebsiteInfoPage() {
   const { token, isAdmin, isModerator } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const canEdit = isAdmin || isModerator;
 
@@ -42,7 +47,14 @@ export default function WebsiteInfoPage() {
         if (res.ok) {
           const data = await res.json();
           if (active && data.settings) {
-            setForm({ ...EMPTY, ...data.settings, social: { ...EMPTY.social, ...(data.settings.social || {}) } });
+            setForm({
+              ...EMPTY,
+              ...data.settings,
+              social: {
+                ...EMPTY.social,
+                ...(data.settings.social || {}),
+              },
+            });
           }
         }
       } catch (err) {
@@ -56,15 +68,33 @@ export default function WebsiteInfoPage() {
     };
   }, []);
 
-  const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   const setSocial = (field, value) =>
-    setForm((f) => ({ ...f, social: { ...f.social, [field]: value } }));
+    setForm((current) => ({
+      ...current,
+      social: { ...current.social, [field]: value },
+    }));
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const handleSave = async (event) => {
+    event.preventDefault();
+
+    const latitude = Number(form.latitude);
+    const longitude = Number(form.longitude);
+    if (
+      !Number.isFinite(latitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      !Number.isFinite(longitude) ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      toast.error(
+        "Invalid map coordinates. Latitude must be -90 to 90, longitude -180 to 180.",
+      );
+      return;
+    }
+
     setSaving(true);
-    setError("");
-    setMessage("");
 
     try {
       const res = await fetch(
@@ -80,12 +110,12 @@ export default function WebsiteInfoPage() {
       );
       const data = await res.json();
       if (res.ok) {
-        setMessage("Website info saved successfully!");
+        toast.success("Website info saved successfully.");
       } else {
-        setError(data.message || "Failed to save");
+        toast.error(data.message || "Failed to save");
       }
     } catch (err) {
-      setError("Failed to save website info");
+      toast.error("Failed to save website info");
     } finally {
       setSaving(false);
     }
@@ -93,212 +123,190 @@ export default function WebsiteInfoPage() {
 
   if (!canEdit) {
     return (
-      <DashboardLayout>
-        <div className="text-center py-12">
-          <p className="text-slate-600">Access Denied. Admin or Moderator only.</p>
-        </div>
-      </DashboardLayout>
+      <Card>
+        <p className="py-10 text-center text-sm text-slate-600">
+          Access denied. Admin or moderator only.
+        </p>
+      </Card>
     );
   }
 
-  const inputClass =
-    "w-full px-4 py-3 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-cyan-500";
-  const labelClass = "block text-sm font-semibold text-slate-700 mb-2";
+  const mapUrl = form.latitude && form.longitude
+    ? `https://www.google.com/maps?q=${form.latitude},${form.longitude}`
+    : null;
 
   return (
-    <DashboardLayout>
-      <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center gap-3 mb-2">
-            <Globe className="w-8 h-8 text-[#0066ff]" />
-            <h1 className="text-4xl font-bold text-slate-900">Website Info</h1>
-          </div>
-          <p className="text-slate-600">
-            Manage your site name, logo, favicon, contact details and social
-            links. Changes appear across the public website.
-          </p>
-        </motion.div>
+    <form onSubmit={handleSave} className="space-y-6">
+      <PageHeader
+        breadcrumb={["Dashboard", "Site", "Website Info"]}
+        title="Website Info"
+        description="Manage your brand, contact details and social links. Changes appear across the public website."
+      />
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-sm">
-            {error}
-          </div>
-        )}
-        {message && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-600 text-sm">
-            {message}
-          </div>
-        )}
-
-        {loading ? (
-          <p className="text-slate-500">Loading…</p>
-        ) : (
-          <>
-            {/* Identity */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold text-slate-900">Identity</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {loading ? (
+        <Card>
+          <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        </Card>
+      ) : (
+        <>
+          <Card
+            title="Brand"
+            description="The logo appears in the navbar and footer. The favicon appears in the browser tab."
+          >
+            <div className="grid gap-6 lg:grid-cols-[1fr_auto_auto]">
+              <div className="space-y-4">
+                <Input
+                  id="site-name"
+                  label="Website name"
+                  value={form.siteName}
+                  onChange={(event) => set("siteName", event.target.value)}
+                  placeholder="A2IT Ltd"
+                />
                 <div>
-                  <label className={labelClass}>Website Name</label>
-                  <input
-                    className={inputClass}
-                    value={form.siteName}
-                    onChange={(e) => set("siteName", e.target.value)}
-                    placeholder="A2IT Ltd"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Website Address (URL)</label>
-                  <input
-                    className={inputClass}
-                    value={form.siteUrl}
-                    onChange={(e) => set("siteUrl", e.target.value)}
-                    placeholder="https://a2itltd.com"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Tagline</label>
-                  <input
-                    className={inputClass}
-                    value={form.tagline}
-                    onChange={(e) => set("tagline", e.target.value)}
-                    placeholder="Build Your Dreams"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Description</label>
+                  <label
+                    htmlFor="site-description"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Description
+                  </label>
                   <textarea
-                    className={inputClass}
-                    rows={2}
+                    id="site-description"
+                    rows={3}
                     value={form.description}
-                    onChange={(e) => set("description", e.target.value)}
+                    onChange={(event) => set("description", event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15"
                     placeholder="Transforming ideas into digital reality."
                   />
-                </div>
-              </div>
-            </section>
-
-            {/* Branding */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold text-slate-900">Branding</h2>
-              <div className="flex flex-wrap gap-8">
-                <div>
-                  <ImageUploadFactory
-                    type="settings"
-                    label="Logo"
-                    currentImage={form.logo || null}
-                    onImageUploaded={(url) => set("logo", url || "")}
-                  />
-                </div>
-                <div>
-                  <ImageUploadFactory
-                    type="settings"
-                    label="Favicon"
-                    currentImage={form.favicon || null}
-                    onImageUploaded={(url) => set("favicon", url || "")}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Contact */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold text-slate-900">Contact</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelClass}>Email</label>
-                  <input
-                    className={inputClass}
-                    value={form.email}
-                    onChange={(e) => set("email", e.target.value)}
-                    placeholder="info@a2itltd.com"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Phone</label>
-                  <input
-                    className={inputClass}
-                    value={form.phone}
-                    onChange={(e) => set("phone", e.target.value)}
-                    placeholder="+880 1846-937397"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Address</label>
-                  <textarea
-                    className={inputClass}
-                    rows={3}
-                    value={form.address}
-                    onChange={(e) => set("address", e.target.value)}
-                    placeholder="Plot No 470&#10;Road No 06&#10;DOHS Mirpur, Dhaka"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Use separate lines — they are shown as-is on the site.
-                  </p>
-                </div>
-                <div>
-                  <label className={labelClass}>Map Latitude</label>
-                  <input
-                    className={inputClass}
-                    type="number"
-                    step="any"
-                    value={form.latitude}
-                    onChange={(e) => set("latitude", e.target.value)}
-                    placeholder="23.836236"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Map Longitude</label>
-                  <input
-                    className={inputClass}
-                    type="number"
-                    step="any"
-                    value={form.longitude}
-                    onChange={(e) => set("longitude", e.target.value)}
-                    placeholder="90.358672"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Contact page map pin. Copy from Google Maps (right-click →
-                    coordinates).
+                  <p className="mt-1 text-xs text-slate-500">
+                    Used in search results and the footer.
                   </p>
                 </div>
               </div>
-            </section>
+              <ImageUploadFactory
+                type="settings"
+                label="Logo"
+                currentImage={form.logo || null}
+                onImageUploaded={(url) => set("logo", url || "")}
+                onUploaded={(data) =>
+                  set("logoPublicId", data?.publicId || "")
+                }
+              />
+              <ImageUploadFactory
+                type="settings"
+                label="Favicon"
+                currentImage={form.favicon || null}
+                onImageUploaded={(url) => set("favicon", url || "")}
+                onUploaded={(data) =>
+                  set("faviconPublicId", data?.publicId || "")
+                }
+              />
+            </div>
+          </Card>
 
-            {/* Social */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-              <h2 className="text-xl font-bold text-slate-900">Social Links</h2>
-              <p className="text-xs text-slate-500 -mt-2">
-                Leave blank to hide an icon from the site.
+          <Card
+            title="Contact"
+            description="Shown in the footer, contact sections and structured data."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="site-email"
+                label="Email"
+                type="email"
+                value={form.email}
+                onChange={(event) => set("email", event.target.value)}
+                placeholder="info@a2itltd.com"
+              />
+              <Input
+                id="site-phone"
+                label="Phone"
+                value={form.phone}
+                onChange={(event) => set("phone", event.target.value)}
+                placeholder="+880 1846-937397"
+              />
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="site-address"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Address
+                </label>
+                <textarea
+                  id="site-address"
+                  rows={3}
+                  value={form.address}
+                  onChange={(event) => set("address", event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15"
+                  placeholder="House 413, Road 07, Dhaka 1216"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  One item per line — line breaks are preserved on the site.
+                </p>
+              </div>
+              <Input
+                id="site-latitude"
+                label="Map latitude"
+                type="number"
+                step="any"
+                min={-90}
+                max={90}
+                value={form.latitude}
+                onChange={(event) => set("latitude", event.target.value)}
+                placeholder="23.836236"
+              />
+              <Input
+                id="site-longitude"
+                label="Map longitude"
+                type="number"
+                step="any"
+                min={-180}
+                max={180}
+                value={form.longitude}
+                onChange={(event) => set("longitude", event.target.value)}
+                placeholder="90.358672"
+              />
+              <p className="sm:col-span-2 -mt-2 text-xs text-slate-500">
+                Positive values mean North/East; negative values mean South/West.
+                Right-click a spot in Google Maps and choose “Copy coordinates”
+                to get both numbers.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {["facebook", "twitter", "linkedin", "instagram", "youtube"].map(
-                  (key) => (
-                    <div key={key}>
-                      <label className={`${labelClass} capitalize`}>{key}</label>
-                      <input
-                        className={inputClass}
-                        value={form.social?.[key] || ""}
-                        onChange={(e) => setSocial(key, e.target.value)}
-                        placeholder={`https://${key}.com/...`}
-                      />
-                    </div>
-                  ),
-                )}
-              </div>
-            </section>
+            </div>
+            {mapUrl ? (
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex text-sm font-medium text-[#2563eb] hover:underline"
+              >
+                Preview location on Google Maps
+              </a>
+            ) : null}
+          </Card>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] font-semibold px-6 py-3 rounded-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Save className="w-5 h-5" />
-              {saving ? "Saving…" : "Save Changes"}
-            </button>
-          </>
-        )}
-      </form>
-    </DashboardLayout>
+          <Card
+            title="Social links"
+            description="Leave a field blank to hide that icon on the site."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {SOCIAL_KEYS.map((key) => (
+                <Input
+                  key={key}
+                  id={`social-${key}`}
+                  label={key.charAt(0).toUpperCase() + key.slice(1)}
+                  value={form.social?.[key] || ""}
+                  onChange={(event) => setSocial(key, event.target.value)}
+                  placeholder={`https://${key}.com/...`}
+                />
+              ))}
+            </div>
+          </Card>
+
+          <div>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </>
+      )}
+    </form>
   );
 }
