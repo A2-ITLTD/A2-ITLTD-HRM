@@ -142,6 +142,29 @@ export function Input({ label, id, className, ...props }) {
   );
 }
 
+export function Textarea({ label, id, className, ...props }) {
+  return (
+    <div>
+      {label ? (
+        <label
+          htmlFor={id}
+          className="mb-1.5 block text-sm font-medium text-slate-700"
+        >
+          {label}
+        </label>
+      ) : null}
+      <textarea
+        id={id}
+        className={cx(
+          "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15",
+          className,
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
 export function Badge({ tone = "slate", children, className }) {
   const tones = {
     slate: "bg-slate-100 text-slate-600",
@@ -163,26 +186,33 @@ export function Badge({ tone = "slate", children, className }) {
   );
 }
 
-export function Modal({ open, onClose, title, description, children }) {
+export function Modal({ open, onClose, title, description, children, className }) {
   const panelRef = useRef(null);
+  const contentRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return undefined;
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     const previousOverflow = document.body.style.overflow;
 
     document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
-    panelRef.current?.querySelector("input, select, textarea, button")?.focus();
+    (
+      contentRef.current?.querySelector("input, select, textarea") ||
+      panelRef.current?.querySelector("input, select, textarea")
+    )?.focus();
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -198,7 +228,10 @@ export function Modal({ open, onClose, title, description, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="dashboard-modal-title"
-        className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+        className={cx(
+          "relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl",
+          className,
+        )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
           <div>
@@ -221,7 +254,9 @@ export function Modal({ open, onClose, title, description, children }) {
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div ref={contentRef} className="overflow-y-auto px-6 py-5">
+          {children}
+        </div>
       </div>
     </div>
   );

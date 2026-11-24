@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
@@ -8,12 +8,18 @@ import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
 
 const serviceHref = (path) => `${String(path || "/services").replace(/\/$/, "")}/`;
+const ITEMS_PER_LOAD = 6;
 
 export default function ServicesHub({ services = [], categories = [] }) {
   const shouldReduceMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_LOAD);
+
+  useEffect(() => {
+    setVisibleCount(ITEMS_PER_LOAD);
+  }, [selectedCategory, searchQuery]);
 
   const visibleCategories = useMemo(
     () => categories.filter((category) => services.some((service) => service.categoryKey === category.name)),
@@ -28,6 +34,8 @@ export default function ServicesHub({ services = [], categories = [] }) {
       return matchesCategory && (!query || haystack.includes(query));
     });
   }, [services, selectedCategory, searchQuery]);
+
+  const visibleServices = filtered.slice(0, visibleCount);
 
   const clearFilters = () => {
     setSelectedCategory("all");
@@ -138,7 +146,7 @@ export default function ServicesHub({ services = [], categories = [] }) {
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((service, index) => (
+              {visibleServices.map((service, index) => (
                 <motion.div
                   key={`${service._id || service.path}-${index}`}
                   initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
@@ -152,30 +160,74 @@ export default function ServicesHub({ services = [], categories = [] }) {
                 >
                   <Link
                     href={serviceHref(service.path)}
-                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
                   >
-                    <div className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-xl text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
-                      <ServiceIcon name={service.icon} />
+                    <div className="relative h-40 w-full overflow-hidden bg-slate-100">
+                      {service.image ? (
+                        <img
+                          src={service.image}
+                          alt={service.title}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center bg-blue-50 text-blue-700">
+                          <ServiceIcon name={service.icon} />
+                        </div>
+                      )}
                     </div>
-                    <h3 className="mt-5 text-lg font-semibold leading-snug tracking-tight transition-colors group-hover:text-blue-700">
-                      {service.title}
-                    </h3>
-                    <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">{service.description}</p>
-                    {service.features.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {service.features.slice(0, 3).map((feature, featureIndex) => (
-                          <span key={`${feature}-${featureIndex}`} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
-                            {feature}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <span className="mt-5 inline-flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-blue-700">
-                      Explore service <ArrowUpRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </span>
+                    <div className="flex flex-1 flex-col p-6">
+                      <h3 className="text-lg font-semibold leading-snug tracking-tight transition-colors group-hover:text-blue-700">
+                        {service.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">{service.description}</p>
+                      {service.features.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {service.features.slice(0, 3).map((feature, featureIndex) => (
+                            <span key={`${feature}-${featureIndex}`} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
+                              {feature}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <span className="mt-5 inline-flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-blue-700">
+                        Explore service <ArrowUpRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
                   </Link>
                 </motion.div>
               ))}
+            </div>
+          )}
+
+          {filtered.length > ITEMS_PER_LOAD && (
+            <div className="mt-10 flex flex-col items-center gap-3">
+              <p className="text-sm text-slate-500">
+                Showing {visibleServices.length} of {filtered.length} services
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {visibleCount > ITEMS_PER_LOAD && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(ITEMS_PER_LOAD)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+                  >
+                    Show less
+                  </button>
+                )}
+                {visibleCount < filtered.length && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((count) =>
+                        Math.min(count + ITEMS_PER_LOAD, filtered.length),
+                      )
+                    }
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Load more <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </section>

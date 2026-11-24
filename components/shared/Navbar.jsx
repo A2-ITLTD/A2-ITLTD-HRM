@@ -166,6 +166,17 @@ const SERVICE_GROUPS = [
   },
 ];
 
+const CATEGORY_GROUP = {
+  development: "development",
+  design: "development",
+  ecommerce: "commerce",
+  commerce: "commerce",
+  marketing: "growth",
+  growth: "growth",
+  ai: "ai",
+  systems: "systems",
+};
+
 const SERVICE_SUMMARIES = {
   "design-development": "Digital experiences and software built around your business.",
   "mobile-app": "Mobile applications designed for customers and teams.",
@@ -364,9 +375,15 @@ export default function Navbar() {
     const groupItems = allMenuServices.filter((service) => {
       const key = getServicePathKey(service.path);
       const configuredGroup = SERVICE_GROUPS.findIndex((candidate) => candidate.id === service.menuGroup);
+      const categoryGroupId = CATEGORY_GROUP[String(service.category || "").trim().toLowerCase()];
+      const categoryGroup = categoryGroupId
+        ? SERVICE_GROUPS.findIndex((candidate) => candidate.id === categoryGroupId)
+        : -1;
       const groupForService = configuredGroup >= 0
         ? configuredGroup
-        : SERVICE_GROUPS.findIndex((candidate) => candidate.matches.some((match) => key.includes(match)));
+        : categoryGroup >= 0
+          ? categoryGroup
+          : SERVICE_GROUPS.findIndex((candidate) => candidate.matches.some((match) => key.includes(match)));
       return (groupForService < 0 ? SERVICE_GROUPS.length - 1 : groupForService) === groupIndex;
     }).sort((a, b) => (a.menuOrder ?? 10) - (b.menuOrder ?? 10));
     const seenServices = new Set();

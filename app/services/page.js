@@ -79,18 +79,10 @@ export default async function ServicesPage() {
             hasOfferCatalog: {
               "@type": "OfferCatalog",
               name: "IT Services",
-              itemListElement: [
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Web Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Mobile App Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "UI/UX Design" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "SEO & SEM" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "PPC / Paid Media" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Amazon Marketing" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "ERP Solutions" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Hosting & Cloud Services" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Shopify Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "E-commerce Solutions" } },
-              ],
+              itemListElement: services.map((service) => ({
+                "@type": "Offer",
+                itemOffered: { "@type": "Service", name: service.title },
+              })),
             },
           }),
         }}

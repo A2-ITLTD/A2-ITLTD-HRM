@@ -1,11 +1,70 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { motion } from "framer-motion";
-import { Plus, Trash2, Edit2, Search, GripVertical } from "lucide-react";
-import DashboardLayout from "../components/DashboardLayout";
+import {
+  BriefcaseBusiness,
+  ChevronDown,
+  ChevronUp,
+  FolderPlus,
+  GripVertical,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  StarOff,
+  Trash2,
+  X,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Modal,
+  PageHeader,
+  Textarea,
+} from "@/components/dashboard/ui";
 import ImageUploadFactory from "../components/forms/ImageUploadFactory";
+
+const API = process.env.NEXT_PUBLIC_API_URL;
+const FEATURED_LIMIT = 5;
+const emptyHighlights = () => [
+  { label: "", value: "" },
+  { label: "", value: "" },
+  { label: "", value: "" },
+  { label: "", value: "" },
+];
+
+const EMPTY_FORM = {
+  title: "",
+  description: "",
+  category: [],
+  image: "",
+  link: "",
+  client: "",
+  technologies: "",
+  duration: "",
+  teamSize: "",
+  role: "",
+  challenge: "",
+  solution: "",
+  result: "",
+  features: "",
+  metrics: "",
+  featured: false,
+  featuredOrder: 0,
+  homeImage: "",
+  imageAlt: "",
+  homeCategory: "",
+  homeDetail: "",
+  highlights: emptyHighlights(),
+};
+
+const selectClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15";
 
 export default function PortfolioPage() {
   const { token, isAdmin, isModerator } = useAuth();
@@ -13,6 +72,9 @@ export default function PortfolioPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [savingFeatured, setSavingFeatured] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -20,113 +82,138 @@ export default function PortfolioPage() {
   const [detailedMode, setDetailedMode] = useState(true);
   const [dragIndex, setDragIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
-  const [savingOrder, setSavingOrder] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDisplay, setNewCategoryDisplay] = useState("");
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    category: [],
-    image: "",
-    link: "",
-    client: "",
-    technologies: "",
-    duration: "",
-    teamSize: "",
-    role: "",
-    challenge: "",
-    solution: "",
-    result: "",
-    features: "",
-    metrics: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
-  if (!isAdmin && !isModerator) {
-    return (
-      <DashboardLayout>
-        <div className="text-center py-12">
-          <p className="text-slate-600">
-            Access Denied. Admin or Moderator only.
-          </p>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  useEffect(() => {
-    fetchPortfolios();
-    fetchCategories();
-  }, [token]);
-
-  const fetchPortfolios = async () => {
+  const fetchPortfolios = useCallback(async () => {
     try {
       setLoading(true);
       const url = isAdmin
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/admin/all`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio`;
+        ? `${API}/api/portfolio/admin/all`
+        : `${API}/api/portfolio`;
       const opts = isAdmin
         ? { headers: { Authorization: `Bearer ${token}` } }
         : {};
       const response = await fetch(url, opts);
 
-      if (response.ok) {
-        const data = await response.json();
-        setPortfolios(data.portfolios);
-      }
+      if (!response.ok) throw new Error("Failed to load portfolio");
+
+      const data = await response.json();
+      setPortfolios(data.portfolios || []);
     } catch (error) {
       console.error("Error fetching portfolio:", error);
+      toast.error("Could not load portfolio items.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, isAdmin]);
 
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio-categories`,
-      );
+      const response = await fetch(`${API}/api/portfolio-categories`);
+      if (!response.ok) return;
 
-      if (response.ok) {
-        const data = await response.json();
-        setCategories(data.categories);
-      }
+      const data = await response.json();
+      setCategories(data.categories || []);
     } catch (error) {
       console.error("Error fetching categories:", error);
+      toast.error("Could not load categories.");
     } finally {
       setLoadingCategories(false);
     }
   };
 
+  useEffect(() => {
+    fetchCategories();
+    if (token) fetchPortfolios();
+  }, [fetchPortfolios, token]);
+
+  const setField = (field, value) =>
+    setFormData((current) => ({ ...current, [field]: value }));
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingItem(null);
+    setFormData(EMPTY_FORM);
+  };
+
+  const openCreate = () => {
+    setEditingItem(null);
+    setDetailedMode(true);
+    setFormData(EMPTY_FORM);
+    setShowCategoryManager(false);
+    setShowForm(true);
+  };
+
+  const openEdit = (item) => {
+    setEditingItem(item);
+    setDetailedMode(true);
+    setFormData({
+      title: item.title || "",
+      description: item.description || "",
+      category: item.category || [],
+      image: item.image || "",
+      link: item.link || "",
+      client: item.client || "",
+      technologies: item.technologies?.join(", ") || "",
+      duration: item.duration || "",
+      teamSize: item.teamSize || "",
+      role: item.role || "",
+      challenge: item.challenge || "",
+      solution: item.solution || "",
+      result: item.result || "",
+      features: item.features?.join("\n") || "",
+      metrics:
+        item.metrics?.map((metric) => `${metric.value}|${metric.label}`).join("\n") ||
+        "",
+      featured: Boolean(item.featured),
+      featuredOrder: item.featuredOrder || 0,
+      homeImage: item.homeImage || "",
+      imageAlt: item.imageAlt || "",
+      homeCategory: item.homeCategory || "",
+      homeDetail: item.homeDetail || "",
+      highlights: emptyHighlights().map(
+        (slot, index) => item.highlights?.[index] || slot,
+      ),
+    });
+    setShowCategoryManager(false);
+    setShowForm(true);
+  };
+
   const handleAddCategory = async () => {
-    if (!newCategoryName || !newCategoryDisplay) {
-      alert("Please provide both category name and display name");
+    const name = (newCategoryName || "").trim();
+    const displayName = (newCategoryDisplay || "").trim();
+
+    if (!name || !displayName) {
+      toast.error("Provide both a category name and a display name.");
       return;
     }
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio-categories`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            name: newCategoryName,
-            displayName: newCategoryDisplay,
-          }),
+      const response = await fetch(`${API}/api/portfolio-categories`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({ name, displayName }),
+      });
+      const data = await response.json();
 
-      if (response.ok) {
-        setNewCategoryName("");
-        setNewCategoryDisplay("");
-        fetchCategories();
+      if (!response.ok) {
+        toast.error(data.message || "Could not add the category.");
+        return;
       }
+
+      setNewCategoryName("");
+      setNewCategoryDisplay("");
+      toast.success("Category added.");
+      await fetchCategories();
     } catch (error) {
       console.error("Error adding category:", error);
+      toast.error("Could not add the category.");
     }
   };
 
@@ -135,91 +222,91 @@ export default function PortfolioPage() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio-categories/${name}`,
+        `${API}/api/portfolio-categories/${encodeURIComponent(name)}`,
         {
           method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
 
-      if (response.ok) {
-        fetchCategories();
+      if (!response.ok) {
+        toast.error("Could not delete the category.");
+        return;
       }
+
+      setFormData((current) => ({
+        ...current,
+        category: current.category.filter((value) => value !== name),
+      }));
+      toast.success("Category deleted.");
+      await fetchCategories();
     } catch (error) {
       console.error("Error deleting category:", error);
+      toast.error("Could not delete the category.");
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+
+    const highlights = formData.highlights
+      .filter((entry) => entry.label.trim() || entry.value.trim())
+      .map((entry) => ({
+        label: entry.label.trim(),
+        value: entry.value.trim(),
+      }));
+
+    const features = formData.features
+      .split("\n")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const metrics = formData.metrics
+      .split("\n")
+      .map((line) => {
+        const [value, label] = line.split("|").map((part) => part.trim());
+        return value && label ? { value, label } : null;
+      })
+      .filter(Boolean);
 
     try {
-      const url = editingItem
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/${editingItem._id}`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio`;
-
-      const method = editingItem ? "PUT" : "POST";
-
-      // Parse features (comma separated)
-      const features = formData.features
-        ? formData.features
-            .split("\n")
-            .map((f) => f.trim())
-            .filter((f) => f)
-        : [];
-
-      // Parse metrics (one per line: value|label)
-      const metrics = formData.metrics
-        ? formData.metrics
-            .split("\n")
-            .map((m) => {
-              const [value, label] = m.split("|").map((s) => s.trim());
-              return value && label ? { value, label } : null;
-            })
-            .filter((m) => m)
-        : [];
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const response = await fetch(
+        editingItem
+          ? `${API}/api/portfolio/${editingItem._id}`
+          : `${API}/api/portfolio`,
+        {
+          method: editingItem ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            ...formData,
+            highlights,
+            technologies: formData.technologies
+              .split(",")
+              .map((value) => value.trim())
+              .filter(Boolean),
+            features,
+            metrics,
+          }),
         },
-        body: JSON.stringify({
-          ...formData,
-          technologies: formData.technologies.split(",").map((t) => t.trim()),
-          features,
-          metrics,
-        }),
-      });
+      );
+      const data = await response.json();
 
-      if (response.ok) {
-        fetchPortfolios();
-        setShowForm(false);
-        setEditingItem(null);
-        setDetailedMode(false);
-        setFormData({
-          title: "",
-          description: "",
-          category: [],
-          image: "",
-          link: "",
-          client: "",
-          technologies: "",
-          duration: "",
-          teamSize: "",
-          role: "",
-          challenge: "",
-          solution: "",
-          result: "",
-          features: "",
-          metrics: "",
-        });
+      if (!response.ok) {
+        toast.error(data.message || "Could not save the portfolio item.");
+        return;
       }
+
+      toast.success(editingItem ? "Project updated." : "Project created.");
+      closeForm();
+      await fetchPortfolios();
     } catch (error) {
       console.error("Error saving portfolio:", error);
+      toast.error("Could not save the portfolio item.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -227,55 +314,140 @@ export default function PortfolioPage() {
     if (!window.confirm("Delete this portfolio item?")) return;
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      const response = await fetch(`${API}/api/portfolio/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-      if (response.ok) {
-        fetchPortfolios();
+      if (!response.ok) {
+        toast.error("Could not delete the item.");
+        return;
       }
+
+      setPortfolios((current) =>
+        current.filter((item) => item._id !== id),
+      );
+      toast.success("Portfolio item deleted.");
     } catch (error) {
       console.error("Error deleting portfolio:", error);
+      toast.error("Could not delete the item.");
     }
   };
 
-  const filteredPortfolios = portfolios.filter((p) =>
-    p.title.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const featuredItems = portfolios
+    .filter((item) => item.featured)
+    .sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0));
 
-  // Drag-and-drop reordering (only enabled when not searching)
+  const patchPortfolio = async (id, patch, successMessage) => {
+    setSavingFeatured(true);
+    try {
+      const response = await fetch(`${API}/api/portfolio/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(patch),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.message || "Could not update the item.");
+        return false;
+      }
+
+      toast.success(successMessage);
+      await fetchPortfolios();
+      return true;
+    } catch (error) {
+      console.error("Error updating portfolio item:", error);
+      toast.error("Could not update the item.");
+      return false;
+    } finally {
+      setSavingFeatured(false);
+    }
+  };
+
+  const toggleFeatured = (item) => {
+    if (!item.featured && featuredItems.length >= FEATURED_LIMIT) {
+      toast.error(
+        `Only ${FEATURED_LIMIT} projects can be featured on the homepage.`,
+      );
+      return;
+    }
+
+    const enabling = !item.featured;
+    patchPortfolio(
+      item._id,
+      {
+        featured: enabling,
+        homeCategory: item.homeCategory || item.category?.[0] || "",
+        homeDetail: item.homeDetail || item.description || "",
+        homeImage: item.homeImage || item.image || "",
+        imageAlt: item.imageAlt || item.title || "",
+      },
+      enabling ? "Added to homepage." : "Removed from homepage.",
+    );
+  };
+
+  const moveFeatured = async (id, direction) => {
+    const index = featuredItems.findIndex((item) => item._id === id);
+    const target = index + direction;
+    if (index === -1 || target < 0 || target >= featuredItems.length) return;
+
+    const orderedIds = featuredItems.map((item) => item._id);
+    [orderedIds[index], orderedIds[target]] = [
+      orderedIds[target],
+      orderedIds[index],
+    ];
+
+    setSavingFeatured(true);
+    try {
+      const response = await fetch(`${API}/api/portfolio/featured/order`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ orderedIds }),
+      });
+      if (!response.ok) throw new Error("Reorder failed");
+      toast.success("Homepage order saved.");
+      await fetchPortfolios();
+    } catch (error) {
+      console.error("Error saving featured order:", error);
+      toast.error("Could not save the homepage order.");
+    } finally {
+      setSavingFeatured(false);
+    }
+  };
+
   const isReorderEnabled = searchQuery.trim() === "";
 
   const persistOrder = async (orderedList) => {
+    setSavingOrder(true);
     try {
-      setSavingOrder(true);
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/reorder`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ orderedIds: orderedList.map((p) => p._id) }),
+      const response = await fetch(`${API}/api/portfolio/reorder`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({ orderedIds: orderedList.map((item) => item._id) }),
+      });
+      if (!response.ok) throw new Error("Reorder failed");
+      toast.success("Portfolio order saved.");
     } catch (error) {
       console.error("Error saving order:", error);
+      toast.error("Could not save the new order.");
+      await fetchPortfolios();
     } finally {
       setSavingOrder(false);
     }
   };
 
   const handleDragStart = (index) => {
-    if (!isReorderEnabled) return;
-    setDragIndex(index);
+    if (isReorderEnabled) setDragIndex(index);
   };
 
   const handleDragEnterItem = (index) => {
@@ -300,744 +472,653 @@ export default function PortfolioPage() {
     persistOrder(updated);
   };
 
-  const handleDragEnd = () => {
-    setDragIndex(null);
-    setDragOverIndex(null);
-  };
+  if (!isAdmin && !isModerator) {
+    return (
+      <Card>
+        <EmptyState
+          icon={BriefcaseBusiness}
+          title="Access denied"
+          description="Admin or moderator only."
+        />
+      </Card>
+    );
+  }
+
+  const filteredPortfolios = portfolios.filter((item) =>
+    (item.title || "").toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex justify-between items-center"
-        >
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumb={["Dashboard", "Content", "Portfolio"]}
+        title="Portfolio"
+        description="Manage the case studies shown on the public portfolio page."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              icon={FolderPlus}
+              onClick={() => setShowCategoryManager(true)}
+            >
+              Categories
+            </Button>
+            <Button icon={Plus} onClick={openCreate}>
+              Add project
+            </Button>
+          </>
+        }
+      />
+
+      <Modal
+        open={showCategoryManager}
+        onClose={() => setShowCategoryManager(false)}
+        title="Portfolio categories"
+        description="Create categories for filtering projects on the public page."
+      >
+        <div className="space-y-5">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="mb-3 text-sm font-semibold text-slate-900">
+              Add a category
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                id="category-name"
+                label="Category name"
+                value={newCategoryName}
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                placeholder="e.g. saas-projects"
+              />
+              <Input
+                id="category-display"
+                label="Display name"
+                value={newCategoryDisplay}
+                onChange={(event) => setNewCategoryDisplay(event.target.value)}
+                placeholder="e.g. SaaS Projects"
+              />
+            </div>
+            <Button className="mt-3" onClick={handleAddCategory}>
+              Create category
+            </Button>
+          </div>
+
           <div>
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">
-              Manage Portfolio
-            </h1>
-            <p className="text-slate-600">Showcase your projects and work</p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowCategoryManager(!showCategoryManager)}
-              className="bg-slate-600 hover:bg-slate-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2"
-            >
-              Manage Categories
-            </button>
-            <button
-              onClick={() => {
-                setEditingItem(null);
-                setDetailedMode(true);
-                setFormData({
-                  title: "",
-                  description: "",
-                  category: [],
-                  image: "",
-                  link: "",
-                  client: "",
-                  technologies: "",
-                  duration: "",
-                  teamSize: "",
-                  role: "",
-                  challenge: "",
-                  solution: "",
-                  result: "",
-                  features: "",
-                  metrics: "",
-                });
-                // Close category manager and open the form in-place
-                setShowCategoryManager(false);
-                setShowForm(true);
-              }}
-              className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] font-semibold px-6 py-3 rounded-lg flex items-center gap-2"
-            >
-              <Plus className="w-5 h-5" />
-              Add Project
-            </button>
-          </div>
-        </motion.div>
-
-        {showCategoryManager && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-white to-slate-50 border border-slate-200 rounded-xl p-8 shadow-lg"
-          >
-            <div className="mb-6">
-              <h2 className="text-3xl font-bold text-slate-900 mb-2">
-                Portfolio Categories
-              </h2>
-              <p className="text-slate-600 text-sm">
-                Manage your portfolio project categories. Add new ones or remove
-                existing ones.
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-900">
+                Existing categories
               </p>
+              <Badge tone="slate">{categories.length} total</Badge>
             </div>
-
-            {/* Add New Category Section */}
-            <div className="bg-white border border-slate-200 rounded-lg p-6 mb-8 shadow-sm">
-              <h3 className="text-xl font-semibold text-slate-900 mb-5 flex items-center gap-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] rounded-full flex items-center justify-center text-white text-sm font-bold">
-                  +
-                </div>
-                Add New Category
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Category Name *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., react-projects"
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Lowercase, no spaces (e.g., saas-projects)
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Display Name *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., React Projects"
-                    value={newCategoryDisplay}
-                    onChange={(e) => setNewCategoryDisplay(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    How it appears to users
-                  </p>
-                </div>
-                <div className="flex items-end">
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="button"
-                    onClick={handleAddCategory}
-                    className="w-full px-6 py-3 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] font-semibold rounded-lg hover:shadow-lg transition"
+            {loadingCategories ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                Loading…
+              </p>
+            ) : categories.length ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {categories.map((category) => (
+                  <div
+                    key={category._id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2"
                   >
-                    Create Category
-                  </motion.button>
-                </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {category.displayName}
+                      </p>
+                      <p className="truncate font-mono text-xs text-slate-500">
+                        {category.name}
+                      </p>
+                    </div>
+                    {isAdmin ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={Trash2}
+                        aria-label={`Delete ${category.name}`}
+                        onClick={() => handleDeleteCategory(category.name)}
+                      />
+                    ) : null}
+                  </div>
+                ))}
               </div>
-            </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-slate-500">
+                No categories yet.
+              </p>
+            )}
+          </div>
+        </div>
+      </Modal>
 
-            {/* Categories List Section */}
-            <div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-5 flex items-center gap-2">
-                <div className="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center text-slate-700 text-sm font-bold">
-                  {categories.length}
-                </div>
-                Existing Categories
-              </h3>
-              {!loadingCategories && categories.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {categories.map((cat, index) => (
-                    <motion.div
-                      key={cat._id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ delay: index * 0.05 }}
-                      className="bg-white border border-slate-200 rounded-lg p-5 hover:shadow-md hover:border-slate-300 transition group"
+      <Modal
+        open={showForm}
+        onClose={closeForm}
+        title={editingItem ? "Edit project" : "New portfolio project"}
+        description="Add the essentials, then switch to detailed fields when needed."
+      >
+        <form className="space-y-5" onSubmit={handleSubmit}>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDetailedMode((value) => !value)}
+            >
+              {detailedMode ? "Simple mode" : "Detailed mode"}
+            </Button>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+            <p className="text-sm font-semibold text-slate-900">
+              Basic information
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="portfolio-title"
+                label="Project title"
+                value={formData.title}
+                onChange={(event) => setField("title", event.target.value)}
+                placeholder="E-Commerce Platform"
+                required
+              />
+              <Input
+                id="portfolio-client"
+                label="Client"
+                value={formData.client}
+                onChange={(event) => setField("client", event.target.value)}
+                placeholder="ABC Corporation"
+              />
+            </div>
+            <Textarea
+              id="portfolio-description"
+              label="Description"
+              rows={3}
+              value={formData.description}
+              onChange={(event) => setField("description", event.target.value)}
+              placeholder="Brief description of the project..."
+              required
+            />
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+            <p className="text-sm font-semibold text-slate-900">
+              Categories & technologies
+            </p>
+            <div className="flex min-h-10 flex-wrap gap-2">
+              {formData.category.length ? (
+                formData.category.map((category) => (
+                  <Badge key={category} tone="blue" className="gap-1.5">
+                    {category}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${category}`}
+                      onClick={() =>
+                        setField(
+                          "category",
+                          formData.category.filter((value) => value !== category),
+                        )
+                      }
+                      className="text-blue-400 hover:text-blue-700"
                     >
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <p className="text-xs font-mono text-slate-500 mb-1">
-                            {cat.name}
-                          </p>
-                          <h4 className="text-lg font-bold text-slate-900">
-                            {cat.displayName}
-                          </h4>
-                        </div>
-                        {isAdmin ? (
-                          <motion.button
-                            whileHover={{ scale: 1.15 }}
-                            whileTap={{ scale: 0.85 }}
-                            onClick={() => handleDeleteCategory(cat.name)}
-                            className="ml-2 p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition"
-                            title="Delete category"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </motion.button>
-                        ) : (
-                          <div
-                            className="ml-2 p-2 rounded-lg opacity-0 group-hover:opacity-100 transition"
-                            title="Delete disabled"
-                          >
-                            <span className="text-xs text-slate-400">🔒</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="pt-3 border-t border-slate-100 flex gap-2">
-                        <span className="inline-block px-3 py-1 bg-gradient-to-r from-[#00f0ff]/20 to-[#0066ff]/20 text-slate-700 text-xs font-semibold rounded-full">
-                          Active
-                        </span>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              ) : !loadingCategories ? (
-                <div className="text-center py-12 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                  <p className="text-slate-500 mb-2">No categories found</p>
-                  <p className="text-slate-400 text-sm">
-                    Create your first category above
-                  </p>
-                </div>
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))
               ) : (
-                <div className="text-center py-12">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500"></div>
-                  <p className="text-slate-500 mt-4">Loading categories...</p>
-                </div>
+                <span className="text-sm text-slate-500">
+                  No categories selected.
+                </span>
               )}
             </div>
-          </motion.div>
-        )}
-
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-white to-slate-50 border border-slate-200 rounded-xl p-8 shadow-lg max-h-[80vh] overflow-y-auto"
-          >
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  {editingItem ? "Edit Project" : "Create New Project"}
-                </h2>
-                <p className="text-slate-600 text-sm mt-1">
-                  {editingItem
-                    ? "Update project details"
-                    : "Add a new project to your portfolio"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailedMode(!detailedMode)}
-                className="text-sm px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-semibold transition"
-              >
-                {detailedMode ? "→ Simple" : "→ Detailed"}
-              </button>
+            <div className="grid max-h-44 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+              {categories.map((category) => {
+                const selected = formData.category.includes(category.displayName);
+                return (
+                  <button
+                    key={category._id}
+                    type="button"
+                    onClick={() =>
+                      setField(
+                        "category",
+                        selected
+                          ? formData.category.filter(
+                              (value) => value !== category.displayName,
+                            )
+                          : [...formData.category, category.displayName],
+                      )
+                    }
+                    className={`rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+                      selected
+                        ? "bg-[#2563eb] text-white"
+                        : "border border-slate-300 bg-white text-slate-700 hover:border-[#2563eb]"
+                    }`}
+                  >
+                    {category.displayName}
+                  </button>
+                );
+              })}
             </div>
+            <Textarea
+              id="portfolio-technologies"
+              label="Technologies (comma separated)"
+              rows={2}
+              value={formData.technologies}
+              onChange={(event) => setField("technologies", event.target.value)}
+              placeholder="React, Node.js, MongoDB"
+            />
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Basic Info Section */}
-              <div className="bg-white rounded-lg p-6 border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                  Basic Information
-                </h3>
+          <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+            <p className="text-sm font-semibold text-slate-900">Media & links</p>
+            <ImageUploadFactory
+              type="portfolio"
+              label="Project image"
+              currentImage={formData.image}
+              onImageUploaded={(url) => setField("image", url || "")}
+            />
+            <Input
+              id="portfolio-link"
+              label="Live URL"
+              type="url"
+              value={formData.link}
+              onChange={(event) => setField("link", event.target.value)}
+              placeholder="https://example.com"
+            />
+          </div>
 
-                {/* Title and Client - Row 1 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Project Title *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g., E-Commerce Platform"
-                      value={formData.title}
-                      onChange={(e) =>
-                        setFormData({ ...formData, title: e.target.value })
-                      }
-                      required
-                      className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Client Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g., ABC Corporation"
-                      value={formData.client}
-                      onChange={(e) =>
-                        setFormData({ ...formData, client: e.target.value })
-                      }
-                      className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                    />
+          <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <input
+                type="checkbox"
+                checked={formData.featured}
+                onChange={(event) => setField("featured", event.target.checked)}
+                className="h-4 w-4 accent-[#2563eb]"
+              />
+              Feature on homepage
+            </label>
+
+            {formData.featured ? (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    id="home-category"
+                    label="Short category label"
+                    value={formData.homeCategory}
+                    onChange={(event) =>
+                      setField("homeCategory", event.target.value)
+                    }
+                    placeholder="Premium eCommerce"
+                  />
+                  <Input
+                    id="home-alt"
+                    label="Image alt text"
+                    value={formData.imageAlt}
+                    onChange={(event) => setField("imageAlt", event.target.value)}
+                    placeholder="Project showcase"
+                  />
+                </div>
+                <Input
+                  id="home-image"
+                  label="Homepage image URL (leave blank to use project image)"
+                  value={formData.homeImage}
+                  onChange={(event) => setField("homeImage", event.target.value)}
+                  placeholder="/showcase.png or https://..."
+                />
+                <Textarea
+                  id="home-detail"
+                  label="Homepage description"
+                  rows={2}
+                  value={formData.homeDetail}
+                  onChange={(event) => setField("homeDetail", event.target.value)}
+                  placeholder="Short line shown under the title"
+                />
+                <div>
+                  <p className="mb-2 text-sm font-medium text-slate-700">
+                    Highlights (up to 4)
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {formData.highlights.map((slot, index) => (
+                      <div key={index} className="flex gap-2">
+                        <Input
+                          aria-label={`Highlight ${index + 1} label`}
+                          placeholder="Label"
+                          value={slot.label}
+                          onChange={(event) => {
+                            const next = [...formData.highlights];
+                            next[index] = { ...slot, label: event.target.value };
+                            setField("highlights", next);
+                          }}
+                        />
+                        <Input
+                          aria-label={`Highlight ${index + 1} value`}
+                          placeholder="Value"
+                          value={slot.value}
+                          onChange={(event) => {
+                            const next = [...formData.highlights];
+                            next[index] = { ...slot, value: event.target.value };
+                            setField("highlights", next);
+                          }}
+                        />
+                      </div>
+                    ))}
                   </div>
                 </div>
+              </>
+            ) : null}
+          </div>
 
-                {/* Description - Full width */}
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Description *
-                  </label>
-                  <textarea
-                    placeholder="Brief description of the project..."
-                    value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
-                    required
-                    rows="3"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
+          {detailedMode ? (
+            <>
+              <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold text-slate-900">
+                  Project details
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input
+                    id="portfolio-duration"
+                    label="Duration"
+                    value={formData.duration}
+                    onChange={(event) => setField("duration", event.target.value)}
+                    placeholder="3 months"
+                  />
+                  <Input
+                    id="portfolio-team"
+                    label="Team size"
+                    value={formData.teamSize}
+                    onChange={(event) => setField("teamSize", event.target.value)}
+                    placeholder="4 developers"
+                  />
+                  <Input
+                    id="portfolio-role"
+                    label="Your role"
+                    value={formData.role}
+                    onChange={(event) => setField("role", event.target.value)}
+                    placeholder="Lead Developer"
                   />
                 </div>
               </div>
 
-              {/* Category & Technologies Section */}
-              <div className="bg-white rounded-lg p-6 border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                  Categories & Technologies
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Categories
-                    </label>
-
-                    {/* Selected Categories as Chips */}
-                    <div className="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg min-h-12 flex flex-wrap gap-2 items-center">
-                      {formData.category.length > 0 ? (
-                        formData.category.map((cat, idx) => (
-                          <motion.div
-                            key={idx}
-                            initial={{ scale: 0.8, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] rounded-full text-sm font-semibold"
-                          >
-                            {cat}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData({
-                                  ...formData,
-                                  category: formData.category.filter(
-                                    (c) => c !== cat,
-                                  ),
-                                });
-                              }}
-                              className="ml-1 hover:opacity-70 transition"
-                            >
-                              ✕
-                            </button>
-                          </motion.div>
-                        ))
-                      ) : (
-                        <span className="text-slate-500 text-sm">
-                          Select categories...
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Category Dropdown */}
-                    <div className="space-y-2">
-                      <label className="text-xs font-semibold text-slate-600 block">
-                        Available Categories
-                      </label>
-                      <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto bg-slate-50 border border-slate-200 rounded-lg p-3">
-                        {categories.map((cat) => {
-                          const isSelected = formData.category.includes(
-                            cat.displayName,
-                          );
-                          return (
-                            <motion.button
-                              key={cat._id}
-                              type="button"
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                              onClick={() => {
-                                if (isSelected) {
-                                  setFormData({
-                                    ...formData,
-                                    category: formData.category.filter(
-                                      (c) => c !== cat.displayName,
-                                    ),
-                                  });
-                                } else {
-                                  setFormData({
-                                    ...formData,
-                                    category: [
-                                      ...formData.category,
-                                      cat.displayName,
-                                    ],
-                                  });
-                                }
-                              }}
-                              className={`px-3 py-2 rounded-lg text-sm font-medium transition text-left ${
-                                isSelected
-                                  ? "bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12]"
-                                  : "bg-white border border-slate-300 text-slate-700 hover:border-cyan-500"
-                              }`}
-                            >
-                              {cat.displayName}
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Technologies
-                    </label>
-                    <textarea
-                      placeholder="React, Node.js, MongoDB, TypeScript"
-                      value={formData.technologies}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          technologies: e.target.value,
-                        })
-                      }
-                      rows="4"
-                      className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                    />
-                  </div>
+              <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold text-slate-900">
+                  Project narrative
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Textarea
+                    id="portfolio-challenge"
+                    label="Challenge"
+                    rows={3}
+                    value={formData.challenge}
+                    onChange={(event) => setField("challenge", event.target.value)}
+                    placeholder="What was the main challenge?"
+                  />
+                  <Textarea
+                    id="portfolio-solution"
+                    label="Solution"
+                    rows={3}
+                    value={formData.solution}
+                    onChange={(event) => setField("solution", event.target.value)}
+                    placeholder="How did you solve it?"
+                  />
+                  <Textarea
+                    id="portfolio-result"
+                    label="Result"
+                    rows={3}
+                    value={formData.result}
+                    onChange={(event) => setField("result", event.target.value)}
+                    placeholder="What was the outcome?"
+                  />
                 </div>
               </div>
 
-              {/* Media Section */}
-              <div className="bg-white rounded-lg p-6 border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                  Media & Links
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <ImageUploadFactory
-                      type="portfolio"
-                      label="Project Image"
-                      currentImage={formData.image}
-                      onImageUploaded={(url) =>
-                        setFormData({ ...formData, image: url || "" })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Project Link / Live URL
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://example.com"
-                      value={formData.link}
-                      onChange={(e) =>
-                        setFormData({ ...formData, link: e.target.value })
-                      }
-                      className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                    />
-                  </div>
+              <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold text-slate-900">
+                  Features & metrics
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Textarea
+                    id="portfolio-features"
+                    label="Features (one per line)"
+                    rows={4}
+                    value={formData.features}
+                    onChange={(event) => setField("features", event.target.value)}
+                    placeholder="Real-time notifications"
+                  />
+                  <Textarea
+                    id="portfolio-metrics"
+                    label="Metrics (value|label per line)"
+                    rows={4}
+                    value={formData.metrics}
+                    onChange={(event) => setField("metrics", event.target.value)}
+                    placeholder={"10K+|Users\n99.9%|Uptime"}
+                  />
                 </div>
               </div>
+            </>
+          ) : null}
 
-              {/* Detailed Fields - Conditional */}
-              {detailedMode && (
-                <>
-                  {/* Project Details Section */}
-                  <div className="bg-white rounded-lg p-6 border border-slate-200">
-                    <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                      Project Details
-                    </h3>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving..." : editingItem ? "Save changes" : "Create project"}
+            </Button>
+            <Button type="button" variant="secondary" onClick={closeForm}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
-                    {/* Duration, Team Size, Role - Row 1 */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Duration
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g., 3 months"
-                          value={formData.duration}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              duration: e.target.value,
-                            })
-                          }
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Team Size
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g., 4 developers"
-                          value={formData.teamSize}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              teamSize: e.target.value,
-                            })
-                          }
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Your Role
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g., Lead Developer"
-                          value={formData.role}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              role: e.target.value,
-                            })
-                          }
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Challenge, Solution, Result Section */}
-                  <div className="bg-white rounded-lg p-6 border border-slate-200">
-                    <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                      Project Narrative
-                    </h3>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Challenge
-                        </label>
-                        <textarea
-                          placeholder="What was the main challenge?"
-                          value={formData.challenge}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              challenge: e.target.value,
-                            })
-                          }
-                          rows="4"
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Solution
-                        </label>
-                        <textarea
-                          placeholder="How did you solve it?"
-                          value={formData.solution}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              solution: e.target.value,
-                            })
-                          }
-                          rows="4"
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Result
-                        </label>
-                        <textarea
-                          placeholder="What was the outcome?"
-                          value={formData.result}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              result: e.target.value,
-                            })
-                          }
-                          rows="4"
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Features and Metrics Section */}
-                  <div className="bg-white rounded-lg p-6 border border-slate-200">
-                    <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                      Features & Metrics
-                    </h3>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Features
-                        </label>
-                        <textarea
-                          placeholder="One feature per line&#10;e.g. Real-time notifications&#10;Advanced analytics"
-                          value={formData.features}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              features: e.target.value,
-                            })
-                          }
-                          rows="5"
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-2">
-                          Metrics
-                        </label>
-                        <textarea
-                          placeholder="Format: value|label&#10;e.g. 10K+|Users&#10;99.9%|Uptime"
-                          value={formData.metrics}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              metrics: e.target.value,
-                            })
-                          }
-                          rows="5"
-                          className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Submit Buttons */}
-              <div className="flex gap-3 justify-end pt-4 bg-white rounded-lg p-6 border border-slate-200">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg transition"
-                >
-                  Cancel
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="submit"
-                  className="px-8 py-3 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] font-semibold rounded-lg hover:shadow-lg transition"
-                >
-                  {editingItem ? "Update Project" : "Create Project"}
-                </motion.button>
+      <Card
+        title="Homepage featured"
+        description="These projects appear in the 'Work we're proud of' section on the homepage, in this order."
+        actions={
+          <Badge
+            tone={
+              featuredItems.length === FEATURED_LIMIT ? "green" : "amber"
+            }
+          >
+            {featuredItems.length}/{FEATURED_LIMIT} selected
+          </Badge>
+        }
+      >
+        {featuredItems.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">
+            No featured projects yet. Use the star on a card or the checkbox in
+            the form.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {featuredItems.map((item, index) => (
+              <div
+                key={item._id}
+                className="flex items-center gap-3 rounded-lg border border-slate-200 p-2"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-xs font-semibold text-[#2563eb]">
+                  {index + 1}
+                </span>
+                {item.homeImage || item.image ? (
+                  <img
+                    src={item.homeImage || item.image}
+                    alt=""
+                    className="h-9 w-14 shrink-0 rounded object-cover"
+                  />
+                ) : null}
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
+                  {item.title}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={ChevronUp}
+                  aria-label={`Move ${item.title} up`}
+                  disabled={index === 0 || savingFeatured}
+                  onClick={() => moveFeatured(item._id, -1)}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={ChevronDown}
+                  aria-label={`Move ${item.title} down`}
+                  disabled={
+                    index === featuredItems.length - 1 || savingFeatured
+                  }
+                  onClick={() => moveFeatured(item._id, 1)}
+                />
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon={StarOff}
+                  aria-label={`Remove ${item.title} from homepage`}
+                  disabled={savingFeatured}
+                  onClick={() => toggleFeatured(item)}
+                />
               </div>
-            </form>
-          </motion.div>
+            ))}
+          </div>
         )}
+      </Card>
 
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-3 w-5 h-5 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Search projects..."
+      <Card
+        title="All portfolio items"
+        description="Drag a card to change the order shown on the public portfolio."
+        actions={<Badge tone="slate">{portfolios.length} total</Badge>}
+      >
+        <div className="relative mb-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            id="portfolio-search"
+            type="search"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-lg text-slate-900"
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search projects..."
+            className="pl-9"
           />
         </div>
 
-        {isReorderEnabled && filteredPortfolios.length > 1 && (
-          <p className="text-sm text-slate-500 flex items-center gap-2 -mt-2">
-            <GripVertical className="w-4 h-4" />
-            Drag any card to change which project appears first on the public
-            portfolio.
-            {savingOrder && (
-              <span className="text-cyan-600 font-medium">Saving order…</span>
-            )}
+        {isReorderEnabled && filteredPortfolios.length > 1 ? (
+          <p className="mb-4 flex items-center gap-2 text-xs text-slate-500">
+            <GripVertical className="h-4 w-4" />
+            Drag to reorder.
+            {savingOrder ? (
+              <span className="font-medium text-[#2563eb]">Saving…</span>
+            ) : null}
           </p>
-        )}
+        ) : null}
 
-        {!loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="grid grid-cols-3 md:grid-cols-5 gap-6"
-          >
+        {loading ? (
+          <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        ) : filteredPortfolios.length === 0 ? (
+          <EmptyState
+            icon={BriefcaseBusiness}
+            title={portfolios.length ? "No matching projects" : "No portfolio items yet"}
+            description={
+              portfolios.length
+                ? "Try a different search term."
+                : "Add your first project to start the portfolio."
+            }
+            action={
+              portfolios.length ? undefined : (
+                <Button icon={Plus} onClick={openCreate}>
+                  Add project
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredPortfolios.map((item, index) => (
               <div
                 key={item._id}
                 draggable={isReorderEnabled}
                 onDragStart={() => handleDragStart(index)}
                 onDragEnter={() => handleDragEnterItem(index)}
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={(event) => event.preventDefault()}
                 onDrop={() => handleDrop(index)}
-                onDragEnd={handleDragEnd}
-                className={`relative bg-white border rounded-xl overflow-hidden transition shadow-sm ${
-                  isReorderEnabled ? "cursor-move" : ""
-                } ${
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setDragOverIndex(null);
+                }}
+                className={`flex h-full flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md ${
                   dragOverIndex === index
-                    ? "border-cyan-500 ring-2 ring-cyan-400/50"
-                    : "border-slate-200 hover:border-cyan-300"
-                } ${dragIndex === index ? "opacity-40" : "opacity-100"}`}
+                    ? "border-[#2563eb] ring-2 ring-blue-500/20"
+                    : "border-slate-200"
+                } ${dragIndex === index ? "opacity-40" : ""} ${
+                  isReorderEnabled ? "cursor-move" : ""
+                }`}
               >
-                {isReorderEnabled && (
-                  <div className="absolute top-2 left-2 z-10 flex items-center gap-1 bg-black/55 backdrop-blur-sm text-white px-2 py-1 rounded-md text-xs font-semibold">
-                    <GripVertical className="w-3.5 h-3.5" />
-                    {index + 1}
-                  </div>
-                )}
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="w-full h-48 object-cover pointer-events-none"
-                />
-                <div className="p-4">
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">
+                <div className="relative h-40 w-full overflow-hidden bg-slate-100 sm:h-44">
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-slate-400">
+                      <BriefcaseBusiness className="h-8 w-8" />
+                    </div>
+                  )}
+                  {isReorderEnabled ? (
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-slate-900/70 px-2 py-1 text-xs font-semibold text-white">
+                      <GripVertical className="h-3.5 w-3.5" />
+                      {index + 1}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <h3 className="line-clamp-2 min-h-[2.75rem] font-semibold text-slate-900">
                     {item.title}
                   </h3>
-                  <p className="text-slate-600 text-sm mb-3 line-clamp-2">
+                  <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-slate-600">
                     {item.description}
                   </p>
-                  <div className="flex gap-2 justify-end">
-                    <button
-                      onClick={() => {
-                        setEditingItem(item);
-                        setDetailedMode(true);
-                        setFormData({
-                          title: item.title,
-                          description: item.description,
-                          category: item.category || [],
-                          image: item.image,
-                          link: item.link || "",
-                          client: item.client || "",
-                          technologies: item.technologies?.join(",") || "",
-                          duration: item.duration || "",
-                          teamSize: item.teamSize || "",
-                          role: item.role || "",
-                          challenge: item.challenge || "",
-                          solution: item.solution || "",
-                          result: item.result || "",
-                          features: item.features?.join("\n") || "",
-                          metrics:
-                            item.metrics
-                              ?.map((m) => `${m.value}|${m.label}`)
-                              .join("\n") || "",
-                        });
-                        // Close category manager and open form in-place
-                        setShowCategoryManager(false);
-                        setShowForm(true);
-                      }}
-                      className="p-2 bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 text-[#00f0ff] rounded"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    {isAdmin && (
-                      <button
+                  <div className="mt-3 flex min-h-[2.75rem] flex-wrap content-start gap-1.5">
+                    {item.category?.length ? (
+                      <>
+                        {item.category.slice(0, 2).map((category) => (
+                          <Badge key={category} tone="slate">
+                            {category}
+                          </Badge>
+                        ))}
+                        {item.category.length > 2 ? (
+                          <Badge tone="slate">+{item.category.length - 2}</Badge>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                  <div className="mt-auto flex justify-end gap-2 pt-3">
+                    <Button
+                      variant={item.featured ? "primary" : "secondary"}
+                      size="sm"
+                      icon={item.featured ? StarOff : Star}
+                      aria-label={
+                        item.featured ? "Remove from homepage" : "Add to homepage"
+                      }
+                      title={item.featured ? "On homepage" : "Add to homepage"}
+                      disabled={savingFeatured}
+                      onClick={() => toggleFeatured(item)}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Pencil}
+                      aria-label={`Edit ${item.title}`}
+                      onClick={() => openEdit(item)}
+                    />
+                    {isAdmin ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={Trash2}
+                        aria-label={`Delete ${item.title}`}
                         onClick={() => handleDelete(item._id)}
-                        className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                      />
+                    ) : null}
                   </div>
                 </div>
               </div>
             ))}
-          </motion.div>
+          </div>
         )}
-      </div>
-    </DashboardLayout>
+      </Card>
+    </div>
   );
 }

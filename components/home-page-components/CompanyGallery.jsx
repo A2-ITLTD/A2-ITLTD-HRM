@@ -6,6 +6,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+const INITIAL_VISIBLE = 12;
+const LOAD_STEP = 8;
+
 const galleryTileSizes = [
   "lg:col-span-2 lg:row-span-2",
   "lg:col-span-1 lg:row-span-2",
@@ -29,6 +32,7 @@ function getImageTitle(resource) {
 
 export default function CompanyGallery() {
   const [images, setImages] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [activeIndex, setActiveIndex] = useState(null);
   const [previewPosition, setPreviewPosition] = useState(null);
   const [gridWidth, setGridWidth] = useState(0);
@@ -70,6 +74,7 @@ export default function CompanyGallery() {
             };
           }),
         );
+        setVisibleCount(INITIAL_VISIBLE);
       } catch (error) {
         console.error("Failed to load company gallery:", error);
       }
@@ -83,6 +88,7 @@ export default function CompanyGallery() {
 
   if (images.length === 0) return null;
 
+  const visibleImages = images.slice(0, visibleCount);
   const gridGap = 12;
   const columnWidth = (gridWidth - gridGap * 3) / 4;
   const masonryRowHeight = Math.max(48, columnWidth * 0.7);
@@ -150,7 +156,7 @@ export default function CompanyGallery() {
             className={`grid grid-flow-row-dense grid-cols-2 auto-rows-[120px] gap-3 transition-opacity duration-200 sm:grid-cols-3 sm:auto-rows-[140px] lg:auto-rows-[var(--masonry-row)] lg:grid-cols-4 ${activeIndex === null ? "opacity-100" : "opacity-25"}`}
             style={{ "--masonry-row": `${masonryRowHeight}px` }}
           >
-            {images.map((image, index) => (
+            {visibleImages.map((image, index) => (
               <button
                 key={image.id}
                 type="button"
@@ -171,9 +177,9 @@ export default function CompanyGallery() {
           </div>
 
           <AnimatePresence>
-            {activeIndex !== null && images[activeIndex] && (
+            {activeIndex !== null && visibleImages[activeIndex] && (
               <motion.div
-                key={images[activeIndex].id}
+                key={visibleImages[activeIndex].id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -189,13 +195,13 @@ export default function CompanyGallery() {
                   className="absolute overflow-hidden rounded-xl border-[3px] border-white bg-[#172033] shadow-[0_20px_48px_-20px_rgba(23,32,51,0.45)] sm:rounded-2xl sm:border-4"
                 >
                   <img
-                    src={images[activeIndex].src}
-                    alt={images[activeIndex].alt}
+                    src={visibleImages[activeIndex].src}
+                    alt={visibleImages[activeIndex].alt}
                     className="h-full w-full object-contain"
                   />
-                  {images[activeIndex].description && (
+                  {visibleImages[activeIndex].description && (
                     <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#172033]/90 to-transparent px-3 pb-3 pt-8 text-xs leading-5 text-white sm:px-4 sm:pb-4">
-                      {images[activeIndex].description}
+                      {visibleImages[activeIndex].description}
                     </figcaption>
                   )}
                 </motion.figure>
@@ -203,6 +209,45 @@ export default function CompanyGallery() {
             )}
           </AnimatePresence>
         </div>
+
+        {images.length > INITIAL_VISIBLE && (
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <p className="text-sm text-slate-500">
+              Showing {visibleImages.length} of {images.length} images
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {visibleCount > INITIAL_VISIBLE && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPreview();
+                    setVisibleCount(INITIAL_VISIBLE);
+                  }}
+                  className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb]"
+                >
+                  Show less
+                </button>
+              )}
+              {visibleCount < images.length && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((count) =>
+                      Math.min(count + LOAD_STEP, images.length),
+                    )
+                  }
+                  className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[#2563eb] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb]"
+                >
+                  Load more
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

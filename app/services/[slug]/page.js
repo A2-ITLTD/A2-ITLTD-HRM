@@ -1,18 +1,29 @@
 import { notFound } from "next/navigation";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import { fetchPublicServices, fetchServiceByPath } from "@/lib/api/services";
-import { cleanDescription, decorateService } from "@/lib/servicesFallback";
+import {
+  FALLBACK_SERVICES,
+  cleanDescription,
+  decorateService,
+} from "@/lib/servicesFallback";
 
 const SITE_URL = "https://a2itltd.com";
 
 // Required for `output: "export"` — enumerate dashboard-created service paths
 // at build time. Hand-designed routes like /services/amazon take precedence.
 export async function generateStaticParams() {
+  const toParams = (services) =>
+    services
+      .filter((service) => typeof service.path === "string" && service.path.startsWith("/services/"))
+      .map((service) => ({ slug: service.path.replace(/^\/services\//, "").replace(/\/$/, "") }))
+      .filter((item) => item.slug);
+
   const services = await fetchPublicServices();
-  return services
-    .filter((service) => typeof service.path === "string" && service.path.startsWith("/services/"))
-    .map((service) => ({ slug: service.path.replace(/^\/services\//, "").replace(/\/$/, "") }))
-    .filter((item) => item.slug);
+  const params = toParams(services);
+  if (params.length > 0) return params;
+
+  const fallbackParams = toParams(FALLBACK_SERVICES);
+  return fallbackParams.length > 0 ? fallbackParams : [{ slug: "design-development" }];
 }
 
 export async function generateMetadata({ params }) {

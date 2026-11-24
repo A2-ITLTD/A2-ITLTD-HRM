@@ -23,6 +23,7 @@ export default function ImageUploadFactory({
   label = "Upload Image",
   accept = "image/*",
   maxSizeMB = 10,
+  previewClassName = "object-cover",
 }) {
   const { token } = useAuth();
   const [preview, setPreview] = useState(currentImage);
@@ -109,7 +110,7 @@ export default function ImageUploadFactory({
           <img
             src={preview}
             alt="Preview"
-            className="w-32 h-32 object-cover rounded-lg border-2 border-slate-300"
+            className={`w-32 h-32 rounded-lg border-2 border-slate-300 ${previewClassName}`}
           />
           <button
             type="button"
@@ -149,7 +150,7 @@ export default function ImageUploadFactory({
         </div>
       )}
 
-      <p className="text-xs text-slate-500">Max {maxSizeMB}MB •</p>
+      <p className="text-xs text-slate-500">Max {maxSizeMB}MB</p>
     </div>
   );
 }

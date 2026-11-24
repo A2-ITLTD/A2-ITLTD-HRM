@@ -33,7 +33,6 @@ const staticRoutes = [
   { path: "/portfolio", priority: 0.8, changeFrequency: "weekly" },
   { path: "/case-studies", priority: 0.8, changeFrequency: "weekly" },
   { path: "/solutions", priority: 0.8, changeFrequency: "weekly" },
-  { path: "/promotions/website", priority: 0.6, changeFrequency: "monthly" },
   { path: "/blog", priority: 0.8, changeFrequency: "daily" },
   { path: "/contact", priority: 0.6, changeFrequency: "yearly" },
   { path: "/privacy-policy", priority: 0.3, changeFrequency: "yearly" },
@@ -126,5 +125,17 @@ export default async function sitemap() {
       priority: 0.7,
     }));
 
-  return [...staticEntries, ...blogEntries, ...caseStudyEntries, ...serviceEntries];
+  const allEntries = [
+    ...staticEntries,
+    ...blogEntries,
+    ...caseStudyEntries,
+    ...serviceEntries,
+  ];
+
+  const seenUrls = new Set();
+  return allEntries.filter((entry) => {
+    if (seenUrls.has(entry.url)) return false;
+    seenUrls.add(entry.url);
+    return true;
+  });
 }

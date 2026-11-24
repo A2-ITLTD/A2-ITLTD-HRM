@@ -3,8 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Copy, Share2 } from "lucide-react";
-import { DEMO_BLOG } from "@/lib/demoBlog";
+import { ArrowRight, Check, Copy, Image as ImageIcon, Plus, Share2 } from "lucide-react";
+import { FaFacebookF, FaWhatsapp } from "react-icons/fa";
+import { FaXTwitter } from "react-icons/fa6";
+
+
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -59,6 +62,32 @@ const getYouTubeVideoId = (url) => {
   return null;
 };
 
+function SectionHeading({ id, title, meta }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+      <h2 id={id} className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+        {title}
+      </h2>
+      {meta ? <span className="text-xs font-medium text-slate-500">{meta}</span> : null}
+    </div>
+  );
+}
+
+function AccordionItem({ item }) {
+  return (
+    <details className="group rounded-xl border border-slate-200 bg-white transition hover:border-blue-200">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-slate-900 transition hover:bg-slate-50">
+        <span>{item.title}</span>
+        <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-700 transition-transform group-open:rotate-45" />
+      </summary>
+      <div
+        className="border-t border-slate-100 px-5 py-4 text-sm leading-7 text-slate-600"
+        dangerouslySetInnerHTML={{ __html: item.content }}
+      />
+    </details>
+  );
+}
+
 export default function BlogDetailClient({ slug }) {
   const [blog, setBlog] = useState(null);
   const [relatedBlogs, setRelatedBlogs] = useState([]);
@@ -76,11 +105,6 @@ export default function BlogDetailClient({ slug }) {
       setError(null);
       try {
         const resp = await fetch(`${API}/api/blog/${slug}`);
-        if (slug === DEMO_BLOG.slug && !resp.ok) {
-          setBlog(DEMO_BLOG);
-          setRelatedBlogs([]);
-          return;
-        }
         const data = await resp.json();
 
         if (!resp.ok) {
@@ -104,11 +128,6 @@ export default function BlogDetailClient({ slug }) {
           console.error("Error fetching related blogs:", relError);
         }
       } catch (err) {
-        if (slug === DEMO_BLOG.slug) {
-          setBlog(DEMO_BLOG);
-          setRelatedBlogs([]);
-          return;
-        }
         console.error("Error fetching blog:", err);
         setError(err.message);
       } finally {
@@ -212,7 +231,7 @@ export default function BlogDetailClient({ slug }) {
       </div>
 
       <article className="pb-14 sm:pb-20">
-        <header className="mx-auto max-w-4xl px-5 pb-8 pt-10 sm:px-8 sm:pb-12 sm:pt-16 lg:px-10 lg:pt-20">
+        <header className="mx-auto max-w-[1044px] px-5 pb-6 pt-10 sm:px-8 sm:pb-8 sm:pt-16 lg:px-0 lg:pt-20">
           <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-900">
             <span aria-hidden="true">←</span> Ideas &amp; Insights
           </Link>
@@ -261,9 +280,9 @@ export default function BlogDetailClient({ slug }) {
           </figure>
         )}
 
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-5 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,760px)_220px] lg:justify-center lg:gap-16 lg:px-10">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-5 pt-6 sm:px-8 sm:pt-8 lg:grid-cols-[minmax(0,760px)_220px] lg:justify-center lg:gap-16 lg:px-10">
           <div
-            className="blog-article-content min-w-0 text-[17px] leading-8 text-slate-700 sm:text-[18px] sm:leading-[1.9] [&_a]:font-medium [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-4 [&_blockquote]:my-10 [&_blockquote]:border-l-4 [&_blockquote]:border-blue-600 [&_blockquote]:pl-6 [&_blockquote]:text-xl [&_blockquote]:font-medium [&_blockquote]:leading-8 [&_blockquote]:text-slate-900 [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:tracking-tight [&_h2]:text-slate-950 sm:[&_h2]:text-3xl [&_h3]:mb-3 [&_h3]:mt-9 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-950 [&_img]:my-8 [&_img]:h-auto [&_img]:rounded-xl [&_li]:my-2 [&_ol]:my-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-6 [&_strong]:font-semibold [&_strong]:text-slate-950 [&_ul]:my-6 [&_ul]:list-disc [&_ul]:pl-6"
+            className="blog-article-content min-w-0 [&>*:first-child]:mt-0 [&_img]:max-w-full text-[17px] leading-8 text-slate-700 sm:text-[18px] sm:leading-[1.9] [&_a]:font-medium [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-4 [&_blockquote]:my-10 [&_blockquote]:border-l-4 [&_blockquote]:border-blue-600 [&_blockquote]:pl-6 [&_blockquote]:text-xl [&_blockquote]:font-medium [&_blockquote]:leading-8 [&_blockquote]:text-slate-900 [&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:tracking-tight [&_h2]:text-slate-950 sm:[&_h2]:text-3xl [&_h3]:mb-3 [&_h3]:mt-9 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-950 [&_img]:my-8 [&_img]:h-auto [&_img]:rounded-xl [&_li]:my-2 [&_ol]:my-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-6 [&_strong]:font-semibold [&_strong]:text-slate-950 [&_ul]:my-6 [&_ul]:list-disc [&_ul]:pl-6"
             dangerouslySetInnerHTML={{ __html: blog.content }}
           />
           <aside className="hidden lg:block">
@@ -277,55 +296,39 @@ export default function BlogDetailClient({ slug }) {
           </aside>
         </div>
 
-        {/* Enhanced Additional Images Gallery */}
+        {/* Article gallery */}
         {blog.additionalImages && blog.additionalImages.length > 0 && (
-          <div className="mb-8">
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4">
-              <div className="text-center mb-8">
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-                  Explore more by visualizing
-                </h3>
-                <div className="w-16 h-1 bg-gradient-to-r from-blue-400 to-cyan-400 mx-auto rounded-full"></div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
-                {blog.additionalImages.map((image, index) => (
-                  <div
-                    key={index}
-                    className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-                    onClick={() => {
-                      setLightboxImage(image.url);
-                      setLightboxOpen(true);
-                    }}
-                  >
-                    <Image
-                      src={image.url}
-                      alt={`Gallery image ${index + 1}`}
-                      fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-500"
-                      sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center">
-                      <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <svg
-                          className="w-6 h-6 text-white"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="3"
-                            d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                          />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          <section className="mx-auto mb-12 max-w-[1044px] px-5 sm:px-8 lg:px-0" aria-labelledby="article-gallery-title">
+            <SectionHeading
+              id="article-gallery-title"
+              title="Gallery"
+              meta={`${blog.additionalImages.length} images`}
+            />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {blog.additionalImages.map((image, index) => (
+                <button
+                  key={image.url || index}
+                  type="button"
+                  onClick={() => {
+                    setLightboxImage(image.url);
+                    setLightboxOpen(true);
+                  }}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-blue-200"
+                >
+                  <Image
+                    src={image.url}
+                    alt={`${blog.title} - image ${index + 1}`}
+                    fill
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 640px) 50vw, 33vw"
+                  />
+                  <span className="absolute bottom-2 right-2 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-slate-700 opacity-0 transition group-hover:opacity-100">
+                    View
+                  </span>
+                </button>
+              ))}
             </div>
-          </div>
+          </section>
         )}
 
         {/* Enhanced Videos */}
@@ -532,141 +535,55 @@ export default function BlogDetailClient({ slug }) {
           </div>
         )}
 
-        {/* Enhanced Dynamic Sections - Steps First, then FAQ and Accordion */}
+        {/* Dynamic sections: steps as a list, FAQ/accordion as one clean accordion */}
         {blog.dynamicSections && blog.dynamicSections.length > 0 && (
-          <div className="mb-12 space-y-8">
-            {/* Steps Section */}
-            {blog.dynamicSections
-              .filter((section) => section.type === "steps")
-              .map((section, index) => (
-                <div
-                  key={`steps-${index}`}
-                  className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-6 md:p-8"
-                >
-                  <div className="text-center mb-8">
-                    <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 capitalize">
-                      {section.type}
-                    </h3>
-                    <div className="w-16 h-1 bg-gradient-to-r from-blue-400 to-cyan-400 mx-auto rounded-full"></div>
-                  </div>
+          <div className="mx-auto mb-12 max-w-[1044px] space-y-10 px-5 sm:px-8 lg:px-0">
+            {blog.dynamicSections.map((section, index) => {
+              const title =
+                section.title ||
+                (section.type === "faq"
+                  ? "Frequently asked questions"
+                  : section.type === "steps"
+                    ? "Steps"
+                    : "More details");
 
-                  <div className="space-y-6">
-                    {section.items.map((item, i) => (
-                      <div
-                        key={i}
-                        className="flex gap-2 sm:gap-4 items-start p-3 sm:p-5 bg-gradient-to-r from-gray-50 to-gray-50/50 rounded-xl border border-gray-200/50"
-                      >
-                        <div className="flex-shrink-0 w-8 sm:w-9 md:w-12 h-8 sm:h-9 md:h-12 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm md:text-lg shadow-lg">
-                          {i + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-base sm:text-lg text-gray-900 mb-2">
-                            {item.title}
-                          </h4>
-                          <div
-                            className="text-gray-700 leading-relaxed text-sm sm:text-base"
-                            dangerouslySetInnerHTML={{ __html: item.content }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-            {/* FAQ Section */}
-            {blog.dynamicSections
-              .filter((section) => section.type === "faq")
-              .map((section, index) => (
-                <div
-                  key={`faq-${index}`}
-                  className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-6 md:p-8"
-                >
-                  <div className="text-center mb-8">
-                    <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 capitalize">
-                      FAQ
-                    </h3>
-                    <div className="w-16 h-1 bg-gradient-to-r from-blue-400 to-cyan-400 mx-auto rounded-full"></div>
-                  </div>
-
-                  <div className="space-y-4">
-                    {section.items.map((item, i) => (
-                      <details
-                        key={i}
-                        className="group border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        <summary className="flex justify-between items-center cursor-pointer p-6 text-gray-900 font-semibold group-open:bg-gradient-to-r group-open:from-blue-50 group-open:to-cyan-50 hover:bg-gray-50 transition-all">
-                          <span className="text-lg">{item.title}</span>
-                          <svg
-                            className="w-6 h-6 transform group-open:rotate-180 transition-transform text-blue-500"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                              d="M19 9l-7 7-7-7"
+              return (
+                <section key={`${section.type}-${index}`} aria-labelledby={`article-section-${index}`}>
+                  <SectionHeading
+                    id={`article-section-${index}`}
+                    title={title}
+                    meta={`${section.items?.length || 0} ${section.type === "steps" ? "steps" : "questions"}`}
+                  />
+                  {section.type === "steps" ? (
+                    <ol className="space-y-4">
+                      {section.items.map((item, i) => (
+                        <li
+                          key={i}
+                          className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                            {i + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-slate-900">{item.title}</h3>
+                            <div
+                              className="mt-2 text-sm leading-7 text-slate-600"
+                              dangerouslySetInnerHTML={{ __html: item.content }}
                             />
-                          </svg>
-                        </summary>
-                        <div
-                          className="px-6 pb-6 pt-2 text-gray-600 leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: item.content }}
-                        />
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-            {/* Accordion Section */}
-            {blog.dynamicSections
-              .filter((section) => section.type === "accordion")
-              .map((section, index) => (
-                <div
-                  key={`accordion-${index}`}
-                  className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8"
-                >
-                  <div className="text-center mb-8">
-                    <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 capitalize">
-                      {section.type}
-                    </h3>
-                    <div className="w-16 h-1 bg-gradient-to-r from-blue-400 to-cyan-400 mx-auto rounded-full"></div>
-                  </div>
-
-                  <div className="space-y-4">
-                    {section.items.map((item, i) => (
-                      <details
-                        key={i}
-                        className="group border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        <summary className="flex justify-between items-center cursor-pointer p-6 text-gray-900 font-semibold group-open:bg-gradient-to-r group-open:from-blue-50 group-open:to-cyan-50 hover:bg-gray-50 transition-all">
-                          <span className="text-lg">{item.title}</span>
-                          <svg
-                            className="w-6 h-6 transform group-open:rotate-180 transition-transform text-blue-500"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                              d="M19 9l-7 7-7-7"
-                            />
-                          </svg>
-                        </summary>
-                        <div
-                          className="px-6 pb-6 pt-2 text-gray-600 leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: item.content }}
-                        />
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="space-y-3">
+                      {section.items.map((item, i) => (
+                        <AccordionItem key={i} item={item} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
         )}
 
@@ -682,7 +599,7 @@ export default function BlogDetailClient({ slug }) {
                 {blog.tags.map((tag) => (
                   <Link
                     key={tag}
-                    href={`/blog`}
+                    href={`/blog?tag=${encodeURIComponent(tag)}`}
                     className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                   >
                     {tag}
@@ -694,93 +611,63 @@ export default function BlogDetailClient({ slug }) {
         )}
       </article>
 
-      {/* Enhanced Related Blogs */}
+      {/* Related articles */}
       {relatedBlogs.length > 0 && (
-        <section className="bg-gradient-to-r from-blue-50 to-cyan-50 py-4 sm:py-4 md:py-6 lg:py-10">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-4 md:mb-8">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-                You Might Also Like
-              </h2>
-              <p className="text-gray-600 max-w-4xl mx-auto text-sm md:text-base px-4">
-                Discover more insightful articles and expert reviews to enhance
-                your tech knowledge
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <section className="border-t border-slate-200 bg-slate-50 py-12 sm:py-16" aria-labelledby="related-articles-title">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <SectionHeading
+              id="related-articles-title"
+              title="Related articles"
+              meta={`${relatedBlogs.length} more reads`}
+            />
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {relatedBlogs.map((relBlog) => (
                 <Link
                   key={relBlog._id || relBlog.id}
                   href={`/blog/${relBlog.slug}`}
-                  className="group bg-white rounded-xl md:rounded-2xl overflow-hidden shadow-md md:shadow-lg hover:shadow-xl md:hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 md:hover:-translate-y-2"
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                  <div className="relative aspect-[16/10] bg-slate-100">
                     {getImageUrl(relBlog.featuredImage, relBlog.thumbnail) ? (
                       <Image
-                        src={getImageUrl(
-                          relBlog.featuredImage,
-                          relBlog.thumbnail,
-                        )}
+                        src={getImageUrl(relBlog.featuredImage, relBlog.thumbnail)}
                         alt={relBlog.title}
                         fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        sizes="(max-width: 640px) 100vw, 33vw"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-cyan-100">
-                        <div className="text-center">
-                          <div className="text-3xl md:text-4xl mb-2">📱</div>
-                          <span className="text-blue-600 font-semibold text-sm md:text-base">
-                            Electronics
-                          </span>
-                        </div>
+                      <div className="flex h-full items-center justify-center text-slate-400">
+                        <ImageIcon aria-hidden="true" className="h-8 w-8" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   </div>
-                  <div className="px-4 py-2 md:px-6">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      {relBlog.categories && relBlog.categories.length > 0 && (
-                        <span className="inline-block bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 text-xs font-semibold px-2 md:px-3 py-1 rounded-full">
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-wrap gap-2">
+                      {relBlog.categories?.length ? (
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
                           {relBlog.categories[0].name || relBlog.categories[0]}
                         </span>
-                      )}
-                      {relBlog.isFeatured && (
-                        <span className="inline-block bg-gradient-to-r from-yellow-100 to-yellow-200 text-yellow-700 text-xs font-semibold px-2 md:px-3 py-1 rounded-full">
-                          ⭐ Featured
+                      ) : null}
+                      {relBlog.isFeatured ? (
+                        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                          Featured
                         </span>
-                      )}
+                      ) : null}
                     </div>
-                    <h3 className="font-bold text-base md:text-lg text-gray-900 group-hover:text-cyan-700 transition-colors line-clamp-2 mb-2 leading-tight">
+                    <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug text-slate-950 transition group-hover:text-blue-700">
                       {relBlog.title}
                     </h3>
-                    <p className="text-gray-600 text-xs md:text-sm mb-1 md:mb-2 line-clamp-2 md:line-clamp-3 leading-relaxed">
+                    <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-slate-600">
                       {truncateText(
-                        relBlog.excerpt ||
-                          relBlog.content?.replace(/<[^>]*>/g, ""),
+                        relBlog.excerpt || relBlog.content?.replace(/<[^>]*>/g, ""),
                         100,
                       )}
                     </p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center text-cyan-600 group-hover:text-cyan-700 transition-colors ">
-                        <span className="text-xs md:text-sm font-semibold mr-1">
-                          Read More
-                        </span>
-                        <svg
-                          className="w-3 h-3 md:w-4 md:h-4 transform group-hover:translate-x-1 transition-transform"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M9 5l7 7-7 7"
-                          />
-                        </svg>
-                      </div>
-                    </div>
+                    <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-700">
+                      Read article
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </span>
                   </div>
                 </Link>
               ))}
@@ -790,7 +677,7 @@ export default function BlogDetailClient({ slug }) {
       )}
 
       {/* Enhanced Share */}
-      <section className="mx-auto mb-10 max-w-7xl px-5 sm:px-8 lg:px-10" aria-labelledby="share-article-title">
+      <section className="mx-auto mb-16 max-w-7xl px-5 sm:px-8 lg:px-10" aria-labelledby="share-article-title">
         <div className="mx-auto flex max-w-4xl flex-col gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm ring-1 ring-slate-200">
@@ -807,21 +694,21 @@ export default function BlogDetailClient({ slug }) {
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
               aria-label="Share on Facebook"
             >
-              <span aria-hidden="true" className="font-bold text-blue-700">f</span> Facebook
+              <FaFacebookF aria-hidden="true" className="h-4 w-4 text-blue-700" /> Facebook
             </button>
             <button
               onClick={shareOnTwitter}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
               aria-label="Share on X"
             >
-              <span aria-hidden="true" className="font-semibold">𝕏</span> X
+              <FaXTwitter aria-hidden="true" className="h-4 w-4" /> X
             </button>
             <button
               onClick={shareOnWhatsApp}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
               aria-label="Share on WhatsApp"
             >
-              <span aria-hidden="true" className="font-bold text-green-700">WA</span> WhatsApp
+              <FaWhatsapp aria-hidden="true" className="h-4 w-4 text-green-700" /> WhatsApp
             </button>
             <button
               onClick={copyLink}
@@ -835,7 +722,7 @@ export default function BlogDetailClient({ slug }) {
         </div>
 
         {/* Back to Blog */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 md:py-8">
+        <div className="mx-auto max-w-4xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
           <Link
             href="/blog"
             className="inline-flex items-center gap-2 text-cyan-600 hover:text-cyan-700 font-medium transition-colors"

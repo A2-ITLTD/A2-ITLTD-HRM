@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { fetchCaseStudies } from "@/lib/caseStudies";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -60,18 +62,52 @@ function NotFound() {
           The case study you were looking for doesn’t exist. Browse the portfolio to find another project.
         </p>
         <Link
-          href="/portfolio"
+          href="/case-studies"
           className="mt-8 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
         >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to portfolio
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to all case studies
         </Link>
       </div>
     </main>
   );
 }
 
-export default function CaseStudyDetail({ study, related = [] }) {
+export default function CaseStudyDetail({ slug }) {
   const shouldReduceMotion = useReducedMotion();
+  const [study, setStudy] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadStudy = async () => {
+      try {
+        const studies = await fetchCaseStudies("no-store");
+        if (!active) return;
+        setStudy(studies.find((item) => item.slug === slug) || null);
+        setRelated(studies.filter((item) => item.slug !== slug).slice(0, 3));
+      } catch (error) {
+        console.error("Failed to load case study:", error);
+        if (active) setStudy(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadStudy();
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f5f7fa] px-5 text-center text-slate-500">
+        <p className="text-sm">Loading case study…</p>
+      </main>
+    );
+  }
 
   if (!study) return <NotFound />;
 
@@ -100,8 +136,8 @@ export default function CaseStudyDetail({ study, related = [] }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.65, ease: "easeOut" }}
           >
-            <Link href="/portfolio" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white">
-              <ArrowLeft aria-hidden="true" className="h-4 w-4" /> All projects
+            <Link href="/case-studies" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" /> All case studies
             </Link>
             <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-blue-300 sm:text-sm">Case study</p>
             {study.categories.length > 0 && (
@@ -281,38 +317,13 @@ export default function CaseStudyDetail({ study, related = [] }) {
                 </dl>
               </div>
 
-              <Link href="/portfolio" className="mt-6 inline-flex items-center gap-2 border-t border-slate-100 pt-5 text-sm font-semibold text-blue-700 transition hover:text-blue-800">
-                See all projects <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              <Link href="/case-studies" className="mt-6 inline-flex items-center gap-2 border-t border-slate-100 pt-5 text-sm font-semibold text-blue-700 transition hover:text-blue-800">
+                See all case studies <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>
           </aside>
         </div>
       </section>
-
-      {study.images.length > 1 && (
-        <section className="border-t border-slate-200 bg-white py-12 sm:py-14">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-            <Reveal>
-              <Eyebrow>Gallery</Eyebrow>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">A closer look</h2>
-            </Reveal>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {study.images.slice(0, 6).map((source, index) => (
-                <Reveal key={`${source}-${index}`} delay={index * 0.05}>
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                    <img
-                      src={source}
-                      alt={`${study.title} — view ${index + 1}`}
-                      loading="lazy"
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {related.length > 0 && (
         <section className="border-t border-slate-200 bg-white py-12 sm:py-14">

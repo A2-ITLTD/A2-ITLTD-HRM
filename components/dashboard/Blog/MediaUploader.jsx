@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import { authFetch } from "@/lib/api/authFetch";
 import BlogMediaLibrary from "./BlogMediaLibrary";
 
@@ -46,7 +47,7 @@ export default function MediaUploader({
         uploadedAssets.push(b.asset);
       } catch (err) {
         console.error("Upload error:", err);
-        alert(`Failed to upload ${file.name}: ${err.message}`);
+        toast.error(`Failed to upload ${file.name}: ${err.message}`);
       }
     }
 
@@ -54,6 +55,7 @@ export default function MediaUploader({
     setUploadProgress("");
 
     if (uploadedAssets.length > 0) {
+      toast.success(`${uploadedAssets.length} file(s) uploaded.`);
       // For multiple uploads, add to existing assets; for single uploads, replace
       if (multiple) {
         onUploadComplete([...currentMedia, ...uploadedAssets]);

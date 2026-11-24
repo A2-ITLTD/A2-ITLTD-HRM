@@ -1,151 +1,238 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useAuth } from "@/context/AuthContext";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FileText, Pencil, RefreshCw, Search, Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
 import { authFetch } from "@/lib/api/authFetch";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+} from "@/components/dashboard/ui";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function BlogList() {
-  const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-  const { user } = useAuth();
+  const router = useRouter();
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-
-  // Check if user is admin
-  const isAdmin = user?.role === "admin" || user?.isAdmin === true;
+  const [pages, setPages] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
-    setLoading(true);
     try {
-      const r = await authFetch(
-        `${API}/api/blog/admin/blogs?page=${page}&limit=20`,
-      );
-      const data = await r.json();
-      if (data.success) {
-        const filtered = (data.blogs || []).filter(
-          (i) => i.status !== "archived",
-        );
-        setItems(filtered);
+      setLoading(true);
+      const params = new URLSearchParams({ page: String(page), limit: "20" });
+      if (searchQuery.trim()) params.set("search", searchQuery.trim());
+
+      const response = await authFetch(`${API}/api/blog/admin/blogs?${params}`);
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        toast.error("Could not load blog posts.");
+        return;
       }
-    } catch (err) {
-      console.error(err);
-      alert("Failed to load posts");
+
+      setItems((data.blogs || []).filter((item) => item.status !== "archived"));
+      setPages(data.pagination?.pages || 1);
+    } catch (error) {
+      console.error("Error loading blog posts:", error);
+      toast.error("Could not load blog posts.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
-  }, [page]);
+    const timer = setTimeout(load, 250);
+    return () => clearTimeout(timer);
+  }, [page, searchQuery]);
 
-  const router = useRouter();
-  const handleNew = () => router.push("/dashboard/blog?action=create");
-  const handleEdit = (post) => router.push(`/dashboard/blog?post=${post._id}`);
-  const handleSaved = () => {
-    load();
+  const handleDelete = async (post) => {
+    if (!window.confirm(`Permanently delete "${post.title}"?`)) return;
+
+    setDeleting(post._id);
+    try {
+      const response = await authFetch(
+        `${API}/api/blog/admin/blogs/${post._id}`,
+        { method: "DELETE" },
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.message || "Could not delete the post.");
+        return;
+      }
+
+      toast.success("Post deleted.");
+      await load();
+    } catch (error) {
+      console.error("Error deleting blog post:", error);
+      toast.error("Could not delete the post.");
+    } finally {
+      setDeleting(null);
+    }
   };
-  const handleDelete = async (id, force = true) => {
-    // default to permanent removal – backend supports ?force=true like other endpoints
-    const msg = force
-      ? "Permanently delete this post? This cannot be undone."
-      : "Archive this post?";
-    if (!confirm(msg)) return;
-
-    const url = `${API}/api/blog/admin/blogs/${id}`;
-    const r = await authFetch(url, { method: "DELETE" });
-    const b = await r.json();
-    console.log("delete response", r.status, b);
-    if (!r.ok) return alert(b.error || "Failed");
-    load();
-  };
-
-  // publishing toggle not needed, remove related UI
 
   return (
-    <div>
-      <div className="mb-4 flex justify-between items-center">
-        <h2 className="text-lg font-semibold">Blog posts</h2>
-        <div className="flex gap-2">
-          <Link
-            href="/dashboard/blog/new"
-            className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
+    <Card
+      title="Blog posts"
+      description="Create and manage the articles shown on the public blog."
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={RefreshCw}
+            onClick={load}
+            disabled={loading}
+          >
+            Refresh
+          </Button>
+          <Button
+            size="sm"
+            icon={FileText}
+            onClick={() => router.push("/dashboard/blog/new")}
           >
             New post
-          </Link>
-          <button onClick={load} className="px-3 py-2 border rounded">
-            Refresh
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+    >
+      <div className="relative mb-5">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Input
+          id="blog-search"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Search posts..."
+          className="pl-9"
+        />
       </div>
 
-      {/* inline editor removed in favor of dedicated page */}
-
-      <div className="bg-white rounded shadow overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 text-sm text-gray-600">
-              <tr>
-                <th className="px-4 py-3">Title</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center">
-                    Loading…
-                  </td>
+      {loading ? (
+        <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title={searchQuery ? "No matching posts" : "No blog posts yet"}
+          description={
+            searchQuery
+              ? "Try a different search term."
+              : "Create your first article to start the blog."
+          }
+          action={
+            searchQuery ? undefined : (
+              <Button
+                icon={FileText}
+                onClick={() => router.push("/dashboard/blog/new")}
+              >
+                New post
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                  <th className="pb-3 font-medium">Title</th>
+                  <th className="pb-3 font-medium">Status</th>
+                  <th className="pb-3 font-medium">Published</th>
+                  <th className="pb-3 text-right font-medium">Actions</th>
                 </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center">
-                    No posts yet
-                  </td>
-                </tr>
-              ) : (
-                items.map((p) => (
-                  <tr key={p._id} className="border-t hover:bg-gray-50">
-                    <td className="px-4 py-3 align-top">
-                      <div className="font-medium">{p.title}</div>
-                      <div className="text-xs text-gray-500">{p.excerpt}</div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((post) => (
+                  <tr key={post._id} className="hover:bg-slate-50">
+                    <td className="py-3.5 pr-4">
+                      <p className="font-medium text-slate-900">{post.title}</p>
+                      {post.excerpt ? (
+                        <p className="mt-1 max-w-md truncate text-xs text-slate-500">
+                          {post.excerpt}
+                        </p>
+                      ) : null}
                     </td>
-                    <td className="px-4 py-3 align-top">
-                      <span
-                        className={`px-2 py-1 rounded text-xs ${p.status === "published" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"}`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleEdit(p)}
-                          className="px-2 py-1 border rounded text-sm"
+                    <td className="py-3.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge
+                          tone={post.status === "published" ? "green" : "slate"}
                         >
-                          Edit
-                        </button>
-                        {isAdmin && (
-                          <button
-                            onClick={() => handleDelete(p._id)}
-                            className="px-2 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
-                          >
-                            Delete
-                          </button>
-                        )}
+                          {post.status}
+                        </Badge>
+                        {post.isFeatured ? (
+                          <Badge tone="blue">Featured</Badge>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="py-3.5 text-slate-600">
+                      {post.publishDate
+                        ? new Date(post.publishDate).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td className="py-3.5">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon={Pencil}
+                          aria-label={`Edit ${post.title}`}
+                          onClick={() =>
+                            router.push(`/dashboard/blog?post=${post._id}`)
+                          }
+                        />
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          icon={Trash2}
+                          aria-label={`Delete ${post.title}`}
+                          disabled={deleting === post._id}
+                          onClick={() => handleDelete(post)}
+                        />
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {pages > 1 ? (
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-slate-500">
+                Page {page} of {pages}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page >= pages}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
+    </Card>
   );
 }

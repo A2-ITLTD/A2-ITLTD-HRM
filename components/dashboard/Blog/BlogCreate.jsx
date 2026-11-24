@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { useUser } from "@/context/UserContext";
 import { authFetch } from "@/lib/api/authFetch";
 import MediaUploader from "./MediaUploader";
@@ -73,6 +74,15 @@ export default function BlogCreate() {
 
     setContent(editorRef.current.innerHTML);
     saveSelection();
+  };
+
+  const applyFormat = (event, command, value = null) => {
+    event.preventDefault();
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    document.execCommand(command, false, value);
+    setContent(editor.innerHTML);
   };
 
   const handleLink = () => {
@@ -185,7 +195,7 @@ export default function BlogCreate() {
   const handleImageChange = (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    insertImageFile(f).catch((err) => alert(err.message || "Upload failed"));
+    insertImageFile(f).catch((err) => toast.error(err.message || "Upload failed"));
   };
 
   const handleFeaturedImageUpload = (assets) => {
@@ -206,7 +216,7 @@ export default function BlogCreate() {
 
   const handleAddVideoByUrl = () => {
     if (!videoUrl.trim()) {
-      alert("Please enter a valid video URL");
+      toast.error("Please enter a valid video URL");
       return;
     }
 
@@ -214,7 +224,7 @@ export default function BlogCreate() {
     try {
       new URL(videoUrl);
     } catch {
-      alert("Please enter a valid URL");
+      toast.error("Please enter a valid URL");
       return;
     }
 
@@ -232,7 +242,7 @@ export default function BlogCreate() {
   };
 
   const handleSave = async (publish = false) => {
-    if (!title.trim()) return alert("Title is required");
+    if (!title.trim()) return toast.error("Title is required");
     setSaving(true);
     try {
       const payload = {
@@ -257,16 +267,17 @@ export default function BlogCreate() {
       });
       const body = await resp.json();
       if (!resp.ok) throw new Error(body.error || "Save failed");
+      toast.success(publish ? "Post published." : "Draft saved.");
       router.push("/dashboard/blog");
     } catch (err) {
-      alert(err.message || "Failed to save");
+      toast.error(err.message || "Failed to save");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow max-w-5xl mx-auto">
+    <div className="mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="text-2xl font-bold mb-6">Create New Blog Post</h1>
 
       <div className="flex justify-between items-start gap-6 mb-6">
@@ -333,56 +344,49 @@ export default function BlogCreate() {
         <div className="flex flex-wrap gap-2 mb-2 sticky top-0 bg-white z-10 p-2 border-b">
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("bold")}
+            onMouseDown={(event) => applyFormat(event, "bold")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             B
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("italic")}
+            onMouseDown={(event) => applyFormat(event, "italic")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             I
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("underline")}
+            onMouseDown={(event) => applyFormat(event, "underline")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             U
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("formatBlock", "<h2>")}
+            onMouseDown={(event) => applyFormat(event, "formatBlock", "h2")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             H2
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("formatBlock", "<p>")}
+            onMouseDown={(event) => applyFormat(event, "formatBlock", "p")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             P
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("insertUnorderedList")}
+            onMouseDown={(event) => applyFormat(event, "insertUnorderedList")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             • List
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("insertOrderedList")}
+            onMouseDown={(event) => applyFormat(event, "insertOrderedList")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             1. List
@@ -409,16 +413,14 @@ export default function BlogCreate() {
           </label>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("undo")}
+            onMouseDown={(event) => applyFormat(event, "undo")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             ↶
           </button>
           <button
             type="button"
-            onMouseDown={handleToolbarMouseDown}
-            onClick={() => exec("redo")}
+            onMouseDown={(event) => applyFormat(event, "redo")}
             className="px-3 py-1.5 border rounded hover:bg-gray-100"
           >
             ↷

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Plus, Power, Trash2 } from "lucide-react";
+import { FileImage, Image as ImageIcon, Maximize2, Plus, Power, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   Badge,
@@ -155,6 +155,8 @@ export default function ClientShowcasePage() {
           <ImageUploadFactory
             type="clients"
             label="Logo image"
+            accept="image/png,image/svg+xml,image/jpeg,image/webp"
+            previewClassName="bg-white p-2 object-contain grayscale opacity-80"
             onImageUploaded={(url) => setPendingImageUrl(url)}
             currentImage={pendingImageUrl}
           />
@@ -162,7 +164,7 @@ export default function ClientShowcasePage() {
             <div className="w-full sm:flex-1">
               <Input
                 id="client-name"
-                label="Client name (optional)"
+                label="Client name (used as alt text)"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="e.g. Acme Corp"
@@ -177,6 +179,40 @@ export default function ClientShowcasePage() {
             </Button>
           </div>
         </div>
+      </Card>
+
+      <Card
+        title="Logo guidelines"
+        description="Follow these so every logo looks sharp in the scrolling showcase."
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <FileImage className="h-4 w-4 text-[#2563eb]" />
+              File and background
+            </p>
+            <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
+              <li>PNG, SVG or JPG — PNG/SVG with a transparent background looks best.</li>
+              <li>Crop tightly: no white margins or empty space around the mark.</li>
+              <li>Maximum file size is 10MB.</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <Maximize2 className="h-4 w-4 text-[#2563eb]" />
+              Size and detail
+            </p>
+            <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
+              <li>Aim for about 600x200px (wide) or 400x400px (square).</li>
+              <li>Keep the mark centred — it displays around 96px tall.</li>
+              <li>Avoid tiny text; logos appear grayscale at 80% opacity.</li>
+            </ul>
+          </div>
+        </div>
+        <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+          <ImageIcon className="h-4 w-4 shrink-0" />
+          The name you enter becomes the logo's alt text for accessibility.
+        </p>
       </Card>
 
       <Card

@@ -6,34 +6,9 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Code2, Lightbulb, Search, ShoppingCart, Target } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
-import { DEMO_BLOG } from "@/lib/demoBlog";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const BLOGS_PER_PAGE = 9;
-
-const HERO_FALLBACK_POSTS = [
-  {
-    _id: "hero-fallback-strategy",
-    slug: "7-essential-website-features-for-a-successful-digital-business",
-    title: "7 Essential Website Features for a Successful Digital Business",
-    excerpt: "Discover how a modern website can build trust, improve customer experience, and support sustainable business growth.",
-    featuredImage: "/assets/BlogImg/1.avif",
-    categories: ["Strategy"],
-    publishDate: "2026-10-25T00:00:00.000Z",
-    readingTime: 5,
-  },
-  {
-    _id: "hero-fallback-software",
-    slug: "the-benefits-of-cloud-based-hrm-for-small-businesses",
-    title: "The Benefits of Cloud-Based HRM for Small Businesses",
-    excerpt: "See how cloud HR tools help small teams save time, reduce admin work, and make better people decisions.",
-    featuredImage: "/assets/BlogImg/2.avif",
-    categories: ["Software"],
-    publishDate: "2026-10-25T00:00:00.000Z",
-    readingTime: 5,
-  },
-  DEMO_BLOG,
-];
 
 const HERO_CHIPS = [
   { label: "Strategy", icon: Target, position: "left-[6%] top-[2%]" },
@@ -172,14 +147,22 @@ export default function BlogListClient() {
   const [featuredBlogs, setFeaturedBlogs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalPosts, setTotalPosts] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
   const postsSectionRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const tag = new URLSearchParams(window.location.search).get("tag");
+    if (tag) setTagFilter(tag);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -215,45 +198,60 @@ export default function BlogListClient() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const fetchBlogs = async () => {
-      setLoading(true);
-      setError("");
-      const params = new URLSearchParams({
-        page: String(currentPage),
-        limit: String(BLOGS_PER_PAGE),
-        featured: "false",
-      });
-      if (selectedCategory) params.set("category", selectedCategory);
-      if (searchQuery) params.set("q", searchQuery);
+    const isFirstPage = currentPage === 1;
 
+    if (isFirstPage) setLoading(true);
+    else setLoadingMore(true);
+    setError("");
+
+    const params = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(BLOGS_PER_PAGE),
+      featured: "false",
+    });
+    if (selectedCategory) params.set("category", selectedCategory);
+    if (tagFilter) params.set("tag", tagFilter);
+    if (searchQuery) params.set("q", searchQuery);
+
+    const fetchBlogs = async () => {
       try {
         const response = await fetch(`${API}/api/blog?${params.toString()}`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || data.message || "Failed to load articles.");
-        const posts = [...(data.data || data.blogs || [])];
-        const demoMatchesCategory = !selectedCategory || selectedCategory === "web-development";
-        const demoMatchesSearch = !searchQuery || `${DEMO_BLOG.title} ${DEMO_BLOG.excerpt} ${DEMO_BLOG.tags.join(" ")}`
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase());
-        const includeDemo = currentPage === 1 && demoMatchesCategory && demoMatchesSearch;
-        if (includeDemo && !posts.some((post) => post.slug === DEMO_BLOG.slug)) {
-          posts.push(DEMO_BLOG);
-        }
-        setBlogs(posts);
-        const total = (data.total ?? data.pagination?.total ?? posts.length) + (includeDemo ? 1 : 0);
+
+        const posts = data.data || data.blogs || [];
+        setBlogs((current) => {
+          if (isFirstPage) return posts;
+          const seen = new Set(
+            current.map((post) => post._id || post.id || post.slug),
+          );
+          return [
+            ...current,
+            ...posts.filter(
+              (post) => !seen.has(post._id || post.id || post.slug),
+            ),
+          ];
+        });
+
+        const total = data.total ?? data.pagination?.total ?? posts.length;
+        setTotalPosts(total);
         setTotalPages(Math.max(1, Math.ceil(total / BLOGS_PER_PAGE)));
       } catch (fetchError) {
         if (fetchError.name !== "AbortError") {
           setError(fetchError.message || "Failed to load articles.");
-          setBlogs([]);
+          if (isFirstPage) setBlogs([]);
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     };
+
     fetchBlogs();
     return () => controller.abort();
-  }, [currentPage, selectedCategory, searchQuery]);
+  }, [currentPage, selectedCategory, tagFilter, searchQuery]);
 
   const scrollToPosts = () => {
     postsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -279,7 +277,7 @@ export default function BlogListClient() {
   };
 
   const featured = featuredBlogs[0];
-  const heroPosts = [featured, ...blogs, ...HERO_FALLBACK_POSTS]
+  const heroPosts = [featured, ...blogs]
     .filter(Boolean)
     .filter((post, index, list) => list.findIndex((item) => (item._id || item.id || item.slug) === (post._id || post.id || post.slug)) === index)
     .slice(0, 3);
@@ -341,39 +339,45 @@ export default function BlogListClient() {
             </svg>
             <div aria-hidden="true" className="pointer-events-none absolute bottom-[6%] left-1/2 h-16 w-2/3 -translate-x-1/2 rounded-full bg-blue-500/30 blur-2xl" />
 
-            <motion.div
-              initial={{ opacity: 0, y: 26, rotate: -9, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, rotate: -9, scale: 1 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute left-[2%] top-[20%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
-            >
-              <div className="blog-fan-card-left">
-                <HeroArticleCard blog={heroPosts[1] || DEMO_BLOG} compact />
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 26, rotate: 9, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, rotate: 9, scale: 1 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-[1%] top-[22%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
-            >
-              <div className="blog-fan-card-right">
-                <HeroArticleCard blog={heroPosts[2] || DEMO_BLOG} compact />
-              </div>
-            </motion.div>
-
-            <div className="absolute left-1/2 top-[8%] z-20 w-[180px] -translate-x-1/2 sm:w-[210px] lg:w-[235px]">
+            {heroPosts[1] ? (
               <motion.div
-                initial={{ opacity: 0, y: 30, rotate: -2, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, rotate: -2, scale: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, y: 26, rotate: -9, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, rotate: -9, scale: 1 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute left-[2%] top-[20%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
               >
-                <div className="blog-fan-card-center">
-                  <HeroArticleCard blog={heroPosts[0] || DEMO_BLOG} />
+                <div className="blog-fan-card-left">
+                  <HeroArticleCard blog={heroPosts[1]} compact />
                 </div>
               </motion.div>
-            </div>
+            ) : null}
+
+            {heroPosts[2] ? (
+              <motion.div
+                initial={{ opacity: 0, y: 26, rotate: 9, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, rotate: 9, scale: 1 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.65, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute right-[1%] top-[22%] z-10 w-[150px] sm:w-[180px] lg:w-[200px]"
+              >
+                <div className="blog-fan-card-right">
+                  <HeroArticleCard blog={heroPosts[2]} compact />
+                </div>
+              </motion.div>
+            ) : null}
+
+            {heroPosts[0] ? (
+              <div className="absolute left-1/2 top-[8%] z-20 w-[180px] -translate-x-1/2 sm:w-[210px] lg:w-[235px]">
+                <motion.div
+                  initial={{ opacity: 0, y: 30, rotate: -2, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, rotate: -2, scale: 1 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div className="blog-fan-card-center">
+                    <HeroArticleCard blog={heroPosts[0]} />
+                  </div>
+                </motion.div>
+              </div>
+            ) : null}
 
             {HERO_CHIPS.map(({ label, icon: Icon, position }, index) => (
               <div key={label} className={`absolute z-30 ${position}`}>
@@ -526,29 +530,34 @@ export default function BlogListClient() {
                 ))}
               </div>
 
-              {totalPages > 1 && (
-                <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Article pages">
-                  <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={currentPage === 1} className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">
-                    Previous
-                  </button>
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, index) => {
-                    const pageNumber = totalPages <= 5
-                      ? index + 1
-                      : currentPage <= 3
-                        ? index + 1
-                        : currentPage >= totalPages - 2
-                          ? totalPages - 4 + index
-                          : currentPage - 2 + index;
-                    return (
-                      <button key={pageNumber} type="button" onClick={() => setCurrentPage(pageNumber)} aria-current={currentPage === pageNumber ? "page" : undefined} className={`h-10 min-w-10 rounded-lg px-3 text-sm font-semibold transition ${currentPage === pageNumber ? "bg-blue-600 text-white" : "text-slate-700 hover:bg-blue-50 hover:text-blue-700"}`}>
-                        {pageNumber}
+              {totalPosts > BLOGS_PER_PAGE && (
+                <div className="mt-10 flex flex-col items-center gap-3">
+                  <p className="text-sm text-slate-500">
+                    Showing {blogs.length} of {totalPosts} articles
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    {currentPage > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPage(1)}
+                        className="inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+                      >
+                        Show less
                       </button>
-                    );
-                  })}
-                  <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage === totalPages} className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">
-                    Next
-                  </button>
-                </nav>
+                    )}
+                    {currentPage < totalPages && (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPage((page) => page + 1)}
+                        disabled={loadingMore}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {loadingMore ? "Loading…" : "Load more"}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
             </>
           )}

@@ -8,7 +8,6 @@ import {
   FileText,
   ShoppingCart,
   Image as ImageIcon,
-  TrendingUp,
   UserPlus,
 } from "lucide-react";
 import { Button, Card, EmptyState, PageHeader } from "@/components/dashboard/ui";
@@ -17,32 +16,24 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 export default function Dashboard() {
   const { user, token } = useAuth();
-  const [projectHighlights, setProjectHighlights] = useState([]);
   const [packageHighlights, setPackageHighlights] = useState([]);
 
   useEffect(() => {
-    const loadDashboardPromotions = async () => {
+    const loadDashboardPackages = async () => {
       try {
-        const [projectsResponse, packagesResponse] = await Promise.all([
-          fetch(`${API_BASE}/api/promotional-projects/admin/all`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/api/promotional-packages/admin/all`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-        ]);
+        const response = await fetch(
+          `${API_BASE}/api/promotional-packages/admin/all`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        const data = await response.json();
 
-        const projectsData = await projectsResponse.json();
-        const packagesData = await packagesResponse.json();
-
-        setProjectHighlights((projectsData.projects || []).slice(0, 3));
-        setPackageHighlights((packagesData.packages || []).slice(0, 3));
+        setPackageHighlights((data.packages || []).slice(0, 3));
       } catch (error) {
-        console.error("Failed to load dashboard promotions:", error);
+        console.error("Failed to load dashboard packages:", error);
       }
     };
 
-    if (token) loadDashboardPromotions();
+    if (token) loadDashboardPackages();
   }, [token]);
 
   const stats = [
@@ -63,12 +54,6 @@ export default function Dashboard() {
       value: "0",
       icon: ImageIcon,
       href: "/dashboard/portfolio",
-    },
-    {
-      label: "Promotional Projects",
-      value: String(projectHighlights.length),
-      icon: TrendingUp,
-      href: "/dashboard/projects",
     },
     {
       label: "Promotional Packages",
@@ -168,69 +153,36 @@ export default function Dashboard() {
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card
-          title="Recent projects"
-          description="Latest promotional projects on the site."
-        >
-          {projectHighlights.length ? (
-            <ul className="divide-y divide-slate-100">
-              {projectHighlights.map((project, index) => (
-                <li
-                  key={project._id || project.id || index}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <span className="truncate text-sm font-medium text-slate-800">
-                    {project.title || project.name}
+      <Card
+        title="Packages"
+        description="Your current promotional packages."
+      >
+        {packageHighlights.length ? (
+          <ul className="divide-y divide-slate-100">
+            {packageHighlights.map((item, index) => (
+              <li
+                key={item._id || item.id || index}
+                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <span className="truncate text-sm font-medium text-slate-800">
+                  {item.name || item.title}
+                </span>
+                {item.newPrice ? (
+                  <span className="shrink-0 text-xs text-slate-400">
+                    {item.newPrice}
                   </span>
-                  {project.client ? (
-                    <span className="shrink-0 text-xs text-slate-400">
-                      {project.client}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={TrendingUp}
-              title="No projects yet"
-              description="Projects you add will show up here."
-            />
-          )}
-        </Card>
-
-        <Card
-          title="Packages"
-          description="Your current promotional packages."
-        >
-          {packageHighlights.length ? (
-            <ul className="divide-y divide-slate-100">
-              {packageHighlights.map((item, index) => (
-                <li
-                  key={item._id || item.id || index}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <span className="truncate text-sm font-medium text-slate-800">
-                    {item.name || item.title}
-                  </span>
-                  {item.newPrice ? (
-                    <span className="shrink-0 text-xs text-slate-400">
-                      {item.newPrice}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={ShoppingCart}
-              title="No packages yet"
-              description="Packages you add will show up here."
-            />
-          )}
-        </Card>
-      </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            icon={ShoppingCart}
+            title="No packages yet"
+            description="Packages you add will show up here."
+          />
+        )}
+      </Card>
     </div>
   );
 }

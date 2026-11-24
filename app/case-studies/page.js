@@ -1,5 +1,4 @@
 import CaseStudiesIndex from "@/components/case-studies/CaseStudiesIndex";
-import { getCaseStudies } from "@/lib/caseStudies";
 
 export const metadata = {
   title: "Case Studies | A2IT Ltd | Projects, Results & Outcomes",
@@ -23,25 +22,6 @@ export const metadata = {
   },
 };
 
-export default async function CaseStudiesPage() {
-  const studies = await getCaseStudies();
-
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: "A2IT Ltd Case Studies",
-    description: "Case studies showcasing projects delivered by A2IT Ltd.",
-    url: "https://a2itltd.com/case-studies/",
-    numberOfItems: studies.length,
-  };
-
-  return (
-    <>
-      <CaseStudiesIndex studies={studies} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-    </>
-  );
+export default function CaseStudiesPage() {
+  return <CaseStudiesIndex />;
 }

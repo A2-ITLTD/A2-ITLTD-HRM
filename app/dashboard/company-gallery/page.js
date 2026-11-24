@@ -1,42 +1,57 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { motion } from "framer-motion";
-import { Plus, Trash2, Copy, RefreshCw, Upload, X } from "lucide-react";
-import DashboardLayout from "../components/DashboardLayout";
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  ExternalLink,
+  Pin,
+  PinOff,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+} from "@/components/dashboard/ui";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
-// New uploads go to a2it/gallery. We also read a2it/general because earlier
-// uploads (before the gallery folder existed) landed there.
+const API = process.env.NEXT_PUBLIC_API_URL;
 const GALLERY_FOLDERS = ["a2it/gallery", "a2it/general"];
 
 export default function CompanyGalleryPage() {
   const { token, isAdmin, isModerator } = useAuth();
+  const fileInputRef = useRef(null);
+  const urlsRef = useRef(new Set());
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState([]);
   const [uploadProgress, setUploadProgress] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [pinnedOrder, setPinnedOrder] = useState([]);
+  const [savingOrder, setSavingOrder] = useState(false);
 
   const canAccess = isAdmin || isModerator;
 
-  // Build object URLs for the selected files so we can preview them, and revoke
-  // them on cleanup to avoid leaking memory.
-  const previews = React.useMemo(
-    () =>
-      selectedFiles.map((file) => ({
-        file,
-        url: URL.createObjectURL(file),
-      })),
-    [selectedFiles],
-  );
-
   useEffect(() => {
+    const urls = urlsRef.current;
     return () => {
-      previews.forEach((p) => URL.revokeObjectURL(p.url));
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
     };
-  }, [previews]);
+  }, []);
 
   const fetchResources = async () => {
     try {
@@ -45,12 +60,8 @@ export default function CompanyGalleryPage() {
       const lists = await Promise.all(
         GALLERY_FOLDERS.map(async (folder) => {
           const response = await fetch(
-            `${API_BASE}/api/upload/media/list?folder=${encodeURIComponent(folder)}`,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            },
+            `${API}/api/upload/media/list?folder=${encodeURIComponent(folder)}`,
+            { headers: { Authorization: `Bearer ${token}` } },
           );
           if (!response.ok) return [];
           const data = await response.json().catch(() => ({}));
@@ -58,38 +69,126 @@ export default function CompanyGalleryPage() {
         }),
       );
 
-      // Merge both folders and drop duplicates by public_id, newest first.
       const byId = new Map();
       lists.flat().forEach((resource) => {
         if (resource?.public_id) byId.set(resource.public_id, resource);
       });
-      const merged = Array.from(byId.values()).sort((a, b) => {
-        const aTime = new Date(a.created_at || 0).getTime();
-        const bTime = new Date(b.created_at || 0).getTime();
-        return bTime - aTime;
-      });
 
-      setResources(merged);
+      setResources(
+        Array.from(byId.values()).sort((a, b) => {
+          const aTime = new Date(a.created_at || 0).getTime();
+          const bTime = new Date(b.created_at || 0).getTime();
+          return bTime - aTime;
+        }),
+      );
     } catch (error) {
       console.error("Error fetching gallery images:", error);
+      toast.error("Could not load gallery images.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (token) fetchResources();
-  }, [token]);
+    if (token && canAccess) fetchResources();
+  }, [token, canAccess]);
+
+  const fetchOrder = async () => {
+    try {
+      const response = await fetch(`${API}/api/gallery/order`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setPinnedOrder((data.items || []).map((item) => item.publicId));
+    } catch (error) {
+      console.error("Error fetching gallery order:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (token && canAccess) fetchOrder();
+  }, [token, canAccess]);
+
+  const persistOrder = async (nextOrder) => {
+    setSavingOrder(true);
+    try {
+      const response = await fetch(`${API}/api/gallery/order`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ publicIds: nextOrder }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.message || "Could not save the gallery order.");
+        return;
+      }
+
+      setPinnedOrder(nextOrder);
+      toast.success("Gallery order saved.");
+    } catch (error) {
+      console.error("Error saving gallery order:", error);
+      toast.error("Could not save the gallery order.");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const togglePin = (publicId) => {
+    if (savingOrder) return;
+    const nextOrder = pinnedOrder.includes(publicId)
+      ? pinnedOrder.filter((id) => id !== publicId)
+      : [...pinnedOrder, publicId];
+    persistOrder(nextOrder);
+  };
+
+  const movePinned = (publicId, direction) => {
+    if (savingOrder) return;
+    const index = pinnedOrder.indexOf(publicId);
+    const target = index + direction;
+    if (index === -1 || target < 0 || target >= pinnedOrder.length) return;
+
+    const nextOrder = [...pinnedOrder];
+    [nextOrder[index], nextOrder[target]] = [nextOrder[target], nextOrder[index]];
+    persistOrder(nextOrder);
+  };
+
+  const handleFilesSelected = (event) => {
+    const items = Array.from(event.target.files || []).map((file) => {
+      const url = URL.createObjectURL(file);
+      urlsRef.current.add(url);
+      return { file, url };
+    });
+    if (items.length) setSelectedFiles((current) => [...current, ...items]);
+    event.target.value = "";
+  };
+
+  const releaseFile = (item) => {
+    URL.revokeObjectURL(item.url);
+    urlsRef.current.delete(item.url);
+  };
+
+  const removeSelected = (item) => {
+    setSelectedFiles((current) => current.filter((entry) => entry.url !== item.url));
+    releaseFile(item);
+  };
+
+  const clearSelected = () => {
+    selectedFiles.forEach(releaseFile);
+    setSelectedFiles([]);
+  };
 
   const uploadOne = async (file) => {
     const formData = new FormData();
     formData.append("image", file);
 
-    const response = await fetch(`${API_BASE}/api/upload/image/gallery`, {
+    const response = await fetch(`${API}/api/upload/image/gallery`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
 
@@ -101,28 +200,31 @@ export default function CompanyGalleryPage() {
   };
 
   const handleUpload = async () => {
-    if (selectedFiles.length === 0) return;
+    if (!selectedFiles.length || uploading) return;
 
     setUploading(true);
+    let succeeded = 0;
     const failed = [];
 
     try {
       for (let i = 0; i < selectedFiles.length; i += 1) {
-        const file = selectedFiles[i];
-        setUploadProgress(`Uploading ${i + 1} of ${selectedFiles.length}...`);
+        const item = selectedFiles[i];
+        setUploadProgress(`Uploading ${i + 1} of ${selectedFiles.length}…`);
         try {
-          await uploadOne(file);
+          await uploadOne(item.file);
+          succeeded += 1;
         } catch (error) {
           console.error(error);
-          failed.push(file.name);
+          failed.push(item.file.name);
         }
       }
 
-      setSelectedFiles([]);
+      clearSelected();
       await fetchResources();
 
-      if (failed.length > 0) {
-        alert(`Failed to upload: ${failed.join(", ")}`);
+      if (succeeded) toast.success(`${succeeded} image(s) uploaded.`);
+      if (failed.length) {
+        toast.error(`Failed to upload: ${failed.join(", ")}`);
       }
     } finally {
       setUploading(false);
@@ -130,40 +232,42 @@ export default function CompanyGalleryPage() {
     }
   };
 
-  const removeSelected = (index) => {
-    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleDelete = async (publicId) => {
+  const handleDelete = async (resource) => {
     if (!window.confirm("Delete this image from the company gallery?")) return;
 
     try {
       const response = await fetch(
-        `${API_BASE}/api/upload/portfolio?publicId=${encodeURIComponent(publicId)}`,
+        `${API}/api/upload/portfolio?publicId=${encodeURIComponent(resource.public_id)}`,
         {
           method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
 
-      if (response.ok) {
-        setResources((prev) =>
-          prev.filter((resource) => resource.public_id !== publicId),
-        );
-      } else {
-        alert("Delete failed");
+      if (!response.ok) {
+        toast.error("Could not delete the image.");
+        return;
       }
+
+      setResources((current) =>
+        current.filter((item) => item.public_id !== resource.public_id),
+      );
+      if (pinnedOrder.includes(resource.public_id)) {
+        await persistOrder(
+          pinnedOrder.filter((id) => id !== resource.public_id),
+        );
+      }
+      toast.success("Image deleted.");
     } catch (error) {
       console.error("Delete failed:", error);
-      alert("Delete failed");
+      toast.error("Could not delete the image.");
     }
   };
 
   const handleCopy = async (url) => {
     try {
       await navigator.clipboard.writeText(url);
+      toast.success("URL copied.");
     } catch {
       window.prompt("Copy this URL", url);
     }
@@ -171,197 +275,262 @@ export default function CompanyGalleryPage() {
 
   if (!canAccess) {
     return (
-      <DashboardLayout>
-        <div className="text-center py-12">
-          <p className="text-slate-600">
-            Access Denied. Admin or Moderator only.
-          </p>
-        </div>
-      </DashboardLayout>
+      <Card>
+        <EmptyState
+          icon={ShieldCheck}
+          title="Access denied"
+          description="Admin or moderator only."
+        />
+      </Card>
     );
   }
 
+  const orderedResources = [...resources].sort((a, b) => {
+    const aIndex = pinnedOrder.indexOf(a.public_id);
+    const bIndex = pinnedOrder.indexOf(b.public_id);
+    const aRank = aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex;
+    const bRank = bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex;
+    return aRank - bRank;
+  });
+
+  const filteredResources = orderedResources.filter((resource) =>
+    resource.public_id
+      ?.toLowerCase()
+      .includes(searchQuery.trim().toLowerCase()),
+  );
+
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
-        >
-          <div>
-            <h1 className="text-4xl font-bold text-slate-900 mb-2">
-              Company Gallery
-            </h1>
-            <p className="text-slate-600">
-              Upload and manage company gallery images stored under{" "}
-              <span className="font-semibold">a2it/gallery</span>
-            </p>
-          </div>
-
-          <button
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumb={["Dashboard", "Site", "Company Gallery"]}
+        title="Company Gallery"
+        description="Upload and manage the images shown in the site gallery."
+        actions={
+          <Button
+            variant="secondary"
+            icon={RefreshCw}
             onClick={fetchResources}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold self-start"
+            disabled={loading}
           >
-            <RefreshCw className="w-4 h-4" />
             Refresh
-          </button>
-        </motion.div>
+          </Button>
+        }
+      />
 
-        {/* Upload panel */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-white to-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm"
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">
-                Upload New Images
-              </h2>
-              <p className="text-sm text-slate-600">
-                Add one or more images to the company gallery.
-              </p>
-            </div>
+      <Card
+        title="Upload images"
+        description="Images are stored in the a2it/gallery folder. You can select multiple files."
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={handleFilesSelected}
+        />
 
-            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-              <label className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-white cursor-pointer text-slate-700 font-semibold">
-                <Plus className="w-4 h-4" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    if (files.length) {
-                      setSelectedFiles((prev) => [...prev, ...files]);
-                    }
-                    // Reset so selecting the same file again still fires change.
-                    e.target.value = "";
-                  }}
-                />
-                Choose Images
-              </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            icon={Plus}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+          >
+            Choose images
+          </Button>
+          {selectedFiles.length ? (
+            <Button
+              variant="ghost"
+              icon={X}
+              onClick={clearSelected}
+              disabled={uploading}
+            >
+              Clear
+            </Button>
+          ) : null}
+          <Button
+            icon={Upload}
+            onClick={handleUpload}
+            disabled={!selectedFiles.length || uploading}
+          >
+            {uploading
+              ? uploadProgress || "Uploading…"
+              : `Upload${selectedFiles.length ? ` (${selectedFiles.length})` : ""}`}
+          </Button>
+        </div>
 
-              {selectedFiles.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedFiles([])}
-                  disabled={uploading}
-                  className="inline-flex items-center justify-center gap-2 px-3 py-3 rounded-xl border border-slate-300 bg-white text-slate-500 hover:text-red-600 hover:border-red-200 disabled:opacity-50"
-                  aria-label="Clear selected images"
-                  title="Clear selected images"
+        {selectedFiles.length ? (
+          <div className="mt-5">
+            <p className="mb-3 text-sm font-medium text-slate-700">
+              {selectedFiles.length} image(s) ready to upload
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
+              {selectedFiles.map((item) => (
+                <div
+                  key={item.url}
+                  className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleUpload}
-                disabled={selectedFiles.length === 0 || uploading}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-[#0a0a12] font-semibold disabled:opacity-50"
-              >
-                <Upload className="w-4 h-4" />
-                {uploading
-                  ? uploadProgress || "Uploading..."
-                  : `Upload${selectedFiles.length ? ` (${selectedFiles.length})` : ""}`}
-              </button>
-            </div>
-          </div>
-
-          {previews.length > 0 && (
-            <div className="mt-6">
-              <p className="font-semibold text-slate-900 mb-3">
-                {previews.length} image(s) ready to upload
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-4">
-                {previews.map((p, index) => (
-                  <div
-                    key={p.url}
-                    className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
-                  >
-                    <img
-                      src={p.url}
-                      alt={p.file.name}
-                      className="w-full h-28 object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeSelected(index)}
-                      disabled={uploading}
-                      className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-600 shadow hover:text-red-600 disabled:opacity-50"
-                      aria-label={`Remove ${p.file.name}`}
-                      title="Remove"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Gallery grid */}
-        {loading ? (
-          <div className="py-12 text-center text-slate-500">
-            Loading images...
-          </div>
-        ) : resources.length === 0 ? (
-          <div className="py-12 text-center text-slate-500 border border-dashed border-slate-300 rounded-2xl bg-white">
-            No gallery images yet. Upload your first image above.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-5">
-            {resources.map((resource) => (
-              <motion.div
-                key={resource.public_id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
-              >
-                <div className="aspect-[16/10] bg-slate-100">
                   <img
-                    src={resource.secure_url}
-                    alt={resource.public_id}
-                    className="w-full h-full object-cover"
+                    src={item.url}
+                    alt={item.file.name}
+                    className="h-24 w-full object-cover"
                   />
+                  <button
+                    type="button"
+                    onClick={() => removeSelected(item)}
+                    disabled={uploading}
+                    aria-label={`Remove ${item.file.name}`}
+                    title="Remove"
+                    className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-600 shadow transition hover:text-red-600 disabled:opacity-50"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  <p className="truncate px-2 py-1.5 text-xs text-slate-500">
+                    {item.file.name}
+                  </p>
                 </div>
-                <div className="p-4 space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(resource.secure_url)}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-semibold"
-                    >
-                      <Copy className="w-4 h-4" />
-                      Copy URL
-                    </button>
-                    <a
-                      href={resource.secure_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold"
-                    >
-                      Open
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(resource.public_id)}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 text-red-600 text-sm font-semibold"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Delete
-                    </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Card>
+
+      <Card
+        title="Gallery images"
+        description="Pin images to show them first on the site, then use the arrows to set their order."
+        actions={
+          <>
+            <Badge tone="blue">{pinnedOrder.length} pinned</Badge>
+            <Badge tone="slate">{resources.length} total</Badge>
+          </>
+        }
+      >
+        <div className="relative mb-5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            id="gallery-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search images..."
+            className="pl-9"
+          />
+        </div>
+
+        {loading ? (
+          <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+        ) : filteredResources.length === 0 ? (
+          <EmptyState
+            icon={Upload}
+            title={resources.length ? "No matching images" : "No gallery images yet"}
+            description={
+              resources.length
+                ? "Try a different search term."
+                : "Upload your first image above to start the gallery."
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+            {filteredResources.map((resource) => {
+              const rank = pinnedOrder.indexOf(resource.public_id);
+              const isPinned = rank !== -1;
+
+              return (
+                <div
+                  key={resource.public_id}
+                  className={`overflow-hidden rounded-xl border bg-white transition hover:shadow-sm ${
+                    isPinned
+                      ? "border-blue-200"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="aspect-[16/10] bg-slate-100">
+                    <img
+                      src={resource.secure_url}
+                      alt={resource.public_id}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="space-y-2 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className="truncate text-xs text-slate-500"
+                        title={resource.public_id}
+                      >
+                        {resource.public_id}
+                      </p>
+                      {isPinned ? (
+                        <Badge tone="blue">#{rank + 1}</Badge>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant={isPinned ? "primary" : "secondary"}
+                        size="sm"
+                        icon={isPinned ? PinOff : Pin}
+                        aria-label={isPinned ? "Unpin image" : "Pin image first"}
+                        title={isPinned ? "Unpin" : "Pin to top"}
+                        disabled={savingOrder}
+                        onClick={() => togglePin(resource.public_id)}
+                      />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={ChevronUp}
+                        aria-label="Move image up"
+                        title="Move up"
+                        disabled={!isPinned || rank === 0 || savingOrder}
+                        onClick={() => movePinned(resource.public_id, -1)}
+                      />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={ChevronDown}
+                        aria-label="Move image down"
+                        title="Move down"
+                        disabled={
+                          !isPinned ||
+                          rank === pinnedOrder.length - 1 ||
+                          savingOrder
+                        }
+                        onClick={() => movePinned(resource.public_id, 1)}
+                      />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={Copy}
+                        aria-label="Copy image URL"
+                        onClick={() => handleCopy(resource.secure_url)}
+                      />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={ExternalLink}
+                        aria-label="Open image"
+                        onClick={() =>
+                          window.open(
+                            resource.secure_url,
+                            "_blank",
+                            "noopener,noreferrer",
+                          )
+                        }
+                      />
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={Trash2}
+                        aria-label="Delete image"
+                        onClick={() => handleDelete(resource)}
+                      />
+                    </div>
                   </div>
                 </div>
-              </motion.div>
-            ))}
+              );
+            })}
           </div>
         )}
-      </div>
-    </DashboardLayout>
+      </Card>
+    </div>
   );
 }

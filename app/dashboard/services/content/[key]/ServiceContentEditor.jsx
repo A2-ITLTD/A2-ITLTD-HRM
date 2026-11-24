@@ -33,6 +33,7 @@ export default function ServiceContentEditor() {
   const { key } = useParams();
   const { token, isAdmin, isModerator } = useAuth();
   const schema = getSectionSchema(key);
+  const contentKey = schema?.key || key;
 
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +47,7 @@ export default function ServiceContentEditor() {
       return;
     }
     let active = true;
-    fetchSectionContent(key).then((stored) => {
+    fetchSectionContent(contentKey).then((stored) => {
       if (active) {
         setContent(mergeContent(schema.defaults, stored));
         setLoading(false);
@@ -144,7 +145,7 @@ export default function ServiceContentEditor() {
     try {
       setSaving(true);
       setStatus("");
-      await saveSectionContent(key, content, token);
+      await saveSectionContent(contentKey, content, token);
       setStatus("saved");
       setTimeout(() => setStatus(""), 2500);
     } catch (err) {

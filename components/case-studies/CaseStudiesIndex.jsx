@@ -1,16 +1,45 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { fetchCaseStudies } from "@/lib/caseStudies";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, CalendarDays, Layers3, Search, X, Zap } from "lucide-react";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 
-export default function CaseStudiesIndex({ studies = [] }) {
+const ITEMS_PER_LOAD = 6;
+
+export default function CaseStudiesIndex() {
   const shouldReduceMotion = useReducedMotion();
+  const [studies, setStudies] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_LOAD);
+
+  useEffect(() => {
+    setVisibleCount(ITEMS_PER_LOAD);
+  }, [selectedCategory, searchQuery]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchCaseStudies("no-store")
+      .then((list) => {
+        if (active) setStudies(list);
+      })
+      .catch((error) => {
+        console.error("Failed to load case studies:", error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const categories = useMemo(() => {
     const counts = new Map();
@@ -61,6 +90,8 @@ export default function CaseStudiesIndex({ studies = [] }) {
       return matchesCategory && matchesSearch;
     });
   }, [studies, selectedCategory, searchQuery]);
+
+  const visibleStudies = filtered.slice(0, visibleCount);
 
   const clearFilters = () => {
     setSelectedCategory("");
@@ -275,7 +306,11 @@ export default function CaseStudiesIndex({ studies = [] }) {
             </p>
           </div>
 
-          {filtered.length === 0 ? (
+          {loading ? (
+            <p className="py-14 text-center text-sm text-slate-500">
+              Loading case studies…
+            </p>
+          ) : filtered.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
               <h3 className="text-xl font-semibold">No case studies found</h3>
               <p className="mt-2 text-slate-600">Try a different search or topic.</p>
@@ -285,7 +320,7 @@ export default function CaseStudiesIndex({ studies = [] }) {
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((study, index) => (
+              {visibleStudies.map((study, index) => (
                 <motion.div
                   key={study.id}
                   initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
@@ -335,6 +370,38 @@ export default function CaseStudiesIndex({ studies = [] }) {
                   </Link>
                 </motion.div>
               ))}
+            </div>
+          )}
+
+          {!loading && filtered.length > ITEMS_PER_LOAD && (
+            <div className="mt-9 flex flex-col items-center gap-3">
+              <p className="text-sm text-slate-500">
+                Showing {visibleStudies.length} of {filtered.length} case studies
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {visibleCount > ITEMS_PER_LOAD && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(ITEMS_PER_LOAD)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+                  >
+                    Show less
+                  </button>
+                )}
+                {visibleCount < filtered.length && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((count) =>
+                        Math.min(count + ITEMS_PER_LOAD, filtered.length),
+                      )
+                    }
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Load more <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </section>

@@ -19,6 +19,7 @@ import {
   Globe,
   LayoutDashboard,
   Award,
+  BriefcaseBusiness,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -97,7 +98,7 @@ const DashboardNav = () => {
         {
           id: "portfolio",
           label: "Portfolio",
-          icon: ImageIcon,
+          icon: BriefcaseBusiness,
           href: "/dashboard/portfolio",
         },
       ],
@@ -105,12 +106,6 @@ const DashboardNav = () => {
     {
       label: "Commerce",
       items: [
-        {
-          id: "projects",
-          label: "Projects",
-          icon: ImageIcon,
-          href: "/dashboard/projects",
-        },
         {
           id: "solutions",
           label: "Packages",
@@ -130,7 +125,7 @@ const DashboardNav = () => {
         },
         {
           id: "company-gallery",
-          label: "Gallery",
+          label: "Company Gallery",
           icon: ImageIcon,
           href: "/dashboard/company-gallery",
         },
@@ -140,6 +135,7 @@ const DashboardNav = () => {
           icon: Globe,
           href: "/dashboard/website-info",
         },
+
         {
           id: "track-records",
           label: "Track Records",

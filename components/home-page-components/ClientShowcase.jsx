@@ -7,7 +7,7 @@ export default function ClientShowcase() {
   const [logos, setLogos] = useState([]);
   const firstRow = logos.filter((_, index) => index % 2 === 0);
   const secondRow = logos.filter((_, index) => index % 2 === 1);
-  const rows = [firstRow, secondRow.length ? secondRow : firstRow];
+  const rows = secondRow.length ? [firstRow, secondRow] : [firstRow];
 
   useEffect(() => {
     let active = true;
@@ -16,7 +16,11 @@ export default function ClientShowcase() {
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (!active || !Array.isArray(data?.logos)) return;
-        setLogos(data.logos.map((logo) => logo.image).filter(Boolean));
+        setLogos(
+          data.logos
+            .map((logo) => ({ src: logo.image, name: logo.name || "" }))
+            .filter((logo) => logo.src),
+        );
       })
       .catch((error) => console.error("Error fetching client logos:", error));
 
@@ -49,14 +53,14 @@ export default function ClientShowcase() {
               >
                 <div className={`client-logo-track flex w-max items-center gap-3 sm:gap-4 ${rowIndex === 1 ? "client-logo-track-reverse" : ""}`}>
                   {[...row, ...row].map((logo, index) => (
-                    <div key={`${logo}-${index}`} className="flex h-20 w-44 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white px-5 py-4 sm:h-24 sm:w-52 sm:px-6">
+                    <div key={`${logo.src}-${index}`} className="flex h-24 w-56 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white px-5 py-4 sm:h-28 sm:w-64 sm:px-7">
                       <Image
-                        src={logo}
-                        alt={`A2IT client logo ${index % row.length + 1}`}
-                        width={200}
-                        height={84}
+                        src={logo.src}
+                        alt={logo.name ? `${logo.name} logo` : `A2IT client logo ${index % row.length + 1}`}
+                        width={240}
+                        height={96}
                         unoptimized
-                        className="max-h-full max-w-full object-contain grayscale opacity-50 transition duration-300 hover:grayscale-0 hover:opacity-100"
+                        className="h-full w-full object-contain opacity-80 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
                       />
                     </div>
                   ))}
