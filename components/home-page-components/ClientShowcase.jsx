@@ -3,111 +3,101 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 
-const ClientShowcase = () => {
+export default function ClientShowcase() {
   const [logos, setLogos] = useState([]);
+  const firstRow = logos.filter((_, index) => index % 2 === 0);
+  const secondRow = logos.filter((_, index) => index % 2 === 1);
+  const rows = secondRow.length ? [firstRow, secondRow] : [firstRow];
 
   useEffect(() => {
-    const fetchLogos = async () => {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/client-logos`,
+    let active = true;
+
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/client-logos`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!active || !Array.isArray(data?.logos)) return;
+        setLogos(
+          data.logos
+            .map((logo) => ({ src: logo.image, name: logo.name || "" }))
+            .filter((logo) => logo.src),
         );
+      })
+      .catch((error) => console.error("Error fetching client logos:", error));
 
-        if (!response.ok) return;
-
-        const data = await response.json();
-        setLogos((data.logos || []).map((logo) => logo.image));
-      } catch (error) {
-        console.error("Error fetching client logos:", error);
-      }
+    return () => {
+      active = false;
     };
-
-    fetchLogos();
   }, []);
 
   return (
-    <div className="bg-white">
-      <div className="text-[#e0e0ff] py-2 overflow-hidden max-w-7xl mx-auto px-0">
-        {/* Main row */}
-        <div className="max-w-7xl mx-auto flex flex-col md:justify-center items-center gap-2">
-          {/* Left text + client image */}
-          <div className="flex flex-col items-center justify-center mb-4">
-            <div className="flex flex-col md:flex-row items-center justify-center md:items-end gap-4 md:gap-0">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-black leading-tight text-center md:text-left">
-                Our <span className="text-[#0066ff]">clients</span>
-              </h2>
-
-              {/* Client image */}
-              <div className="relative w-40 sm:w-48 md:w-60 aspect-[3/2] flex items-end justify-center -ml-0 md:-ml-6">
-                {/* <div className="absolute bottom-0 w-28 sm:w-32 md:w-44 h-6 sm:h-8 md:h-10 bg-[#00f0ff] rounded-full z-0 shadow-[0_10px_30px_rgba(0,240,255,0.3)]" /> */}
-                <Image
-                  src="/assets/clientsImg/clients.png"
-                  alt="Happy Clients"
-                  width={200}
-                  height={150}
-                  className="relative z-10 w-full h-auto object-contain ml-8 sm:ml-12 md:ml-20"
-                  style={{
-                    filter: "drop-shadow(0 10px 15px rgba(0,0,0,0.3))",
-                  }}
-                  priority
-                  unoptimized
-                />
-              </div>
-            </div>
-
-            {/* Premium subtitle */}
-            <div className="mt-4 md:mt-1 relative w-full">
-              <h3 className="text-2xl sm:text-3xl md:text-5xl font-bold text-center px-4">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0d4d52] to-[#0066ff]">
-                  Reflects
-                </span>{" "}
-                <span className="text-black">our expertise </span>
-              </h3>
-              <div className="absolute bottom-[-8px] left-1/2 transform -translate-x-1/2 w-3/4 sm:w-2/3 md:w-1/2 h-1 bg-gradient-to-r from-transparent via-[#00f0ff] to-transparent rounded-full" />
-            </div>
-          </div>
+    <section className="overflow-hidden bg-slate-50 pb-14 pt-8 sm:pb-20 sm:pt-10">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 sm:text-sm">
+            Trusted relationships
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-5xl">
+            Growing together with our clients
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            A selection of the businesses and teams we’re proud to work with.
+          </p>
         </div>
 
-        {/* Scrolling logos */}
         {logos.length > 0 && (
-          <div className="mt-6 md:mt-4 overflow-hidden whitespace-nowrap px-4">
-            <div
-              className="inline-block"
-              style={{
-                animation: "scroll 25s linear infinite",
-              }}
-            >
-              {[...logos, ...logos].map((logo, idx) => (
-                <Image
-                  key={idx}
-                  src={logo}
-                  alt={`logo-${idx}`}
-                  width={120}
-                  height={80}
-                  className="inline-block h-20 sm:h-24 md:h-26 mx-3 sm:mx-4 md:mx-6 hover:grayscale-0 transition duration-300 border-2 border-blue-200"
-                  unoptimized
-                />
-              ))}
-            </div>
+          <div className="mx-auto mt-10 max-w-7xl space-y-0 sm:mt-12">
+            {rows.map((row, rowIndex) => (
+              <div
+                key={rowIndex}
+                className="client-logo-window relative overflow-hidden border-x border-blue-100 py-3 sm:py-4"
+              >
+                <div className={`client-logo-track flex w-max items-center gap-3 sm:gap-4 ${rowIndex === 1 ? "client-logo-track-reverse" : ""}`}>
+                  {[...row, ...row].map((logo, index) => (
+                    <div key={`${logo.src}-${index}`} className="flex h-24 w-56 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white px-5 py-4 sm:h-28 sm:w-64 sm:px-7">
+                      <Image
+                        src={logo.src}
+                        alt={logo.name ? `${logo.name} logo` : `A2IT client logo ${index % row.length + 1}`}
+                        width={240}
+                        height={96}
+                        unoptimized
+                        className="h-full w-full object-contain opacity-80 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
-
-        {/* Animation styles */}
-        <style>{`
-          @keyframes scroll {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
+      </div>
+      <style jsx>{`
+        .client-logo-track {
+          animation: client-logo-scroll 36s linear infinite;
+        }
+        .client-logo-track-reverse {
+          animation-direction: reverse;
+        }
+        .client-logo-track:hover {
+          animation-play-state: paused;
+        }
+        @keyframes client-logo-scroll {
+          to {
+            transform: translateX(calc(-50% - 0.375rem));
           }
-          
-          @media (min-width: 768px) {
-            .inline-block {
-              animation-duration: 10s !important;
+        }
+        @media (min-width: 640px) {
+          @keyframes client-logo-scroll {
+            to {
+              transform: translateX(calc(-50% - 0.5rem));
             }
           }
-        `}</style>
-      </div>
-    </div>
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .client-logo-track {
+            animation: none;
+          }
+        }
+      `}</style>
+    </section>
   );
-};
-
-export default ClientShowcase;
+}

@@ -1,20 +1,46 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteSettings } from "@/context/SiteSettingsContext";
 
-/**
- * Website / CMS dashboard login.
- *
- * This form authenticates ONLY against website/CMS accounts and redirects to
- * /dashboard. HRM employees sign in through /hrm/staff-login — reachable from
- * the "HRM System" link in the brand panel.
- */
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15";
+
+const MiniBars = ({ heights }) => (
+  <div className="flex h-9 items-end gap-1">
+    {heights.map((height, index) => (
+      <span
+        key={index}
+        className="flex-1 rounded-sm bg-cyan-400/70"
+        style={{ height: `${height}%` }}
+      />
+    ))}
+  </div>
+);
+
+const MiniDonut = ({ value, label }) => (
+  <div className="flex flex-col items-center gap-1">
+    <div
+      className="relative h-10 w-10 rounded-full"
+      style={{
+        background: `conic-gradient(#22d3ee ${value}%, rgba(148,163,184,0.18) 0)`,
+      }}
+    >
+      <div className="absolute inset-[5px] rounded-full bg-[#0d1730]" />
+    </div>
+    <span className="text-[8px] text-white/45">{label}</span>
+  </div>
+);
+
 export default function Page() {
   const router = useRouter();
   const { login } = useAuth();
+  const { logo, siteName } = useSiteSettings();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,18 +54,16 @@ export default function Page() {
     setError("");
     setStatus("Checking your credentials...");
 
-    // Website / CMS dashboard only. HRM accounts must use /hrm/staff-login.
-    const websiteResult = await login(email, password);
-    if (websiteResult.success) {
+    const result = await login(email, password);
+    if (result.success) {
       setStatus("Signed in — redirecting...");
       router.push("/dashboard");
-      setLoading(false);
       return;
     }
 
     setStatus("");
     setError(
-      websiteResult.message === "Could not reach the server."
+      result.message === "Could not reach the server."
         ? "Server unreachable. Please make sure the backend is running."
         : "Invalid email or password for the Website Dashboard.",
     );
@@ -48,123 +72,209 @@ export default function Page() {
 
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-2">
-      {/* ── Left: brand panel ─────────────────────────────────────────── */}
-      <section className="relative hidden overflow-hidden bg-[#0b1220] lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        {/* decorative glow */}
+      <section className="relative hidden overflow-hidden bg-[#0b1220] px-10 py-12 lg:flex lg:flex-col xl:px-16">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-32 -top-24 h-96 w-96 rounded-full bg-indigo-600/25 blur-[120px]" />
-          <div className="absolute -bottom-24 -right-20 h-96 w-96 rounded-full bg-sky-500/20 blur-[120px]" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+          <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-blue-600/25 blur-[110px]" />
+          <div className="absolute -bottom-28 -left-10 h-80 w-80 rounded-full bg-fuchsia-600/20 blur-[110px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)]" />
+          <svg
+            className="absolute inset-0 h-full w-full opacity-40"
+            viewBox="0 0 800 600"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="waveGradient" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#2563eb" stopOpacity="0" />
+                <stop offset="45%" stopColor="#3b82f6" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#c084fc" stopOpacity="0.35" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M-40 440 C 120 340, 240 520, 420 420 S 700 320, 860 400"
+              fill="none"
+              stroke="url(#waveGradient)"
+              strokeWidth="2"
+            />
+            <path
+              d="M-40 470 C 140 370, 260 550, 440 450 S 720 350, 880 430"
+              fill="none"
+              stroke="url(#waveGradient)"
+              strokeWidth="1"
+              opacity="0.6"
+            />
+          </svg>
         </div>
 
-        <div className="relative">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.3em] text-white/70 backdrop-blur">
-            A2IT Ltd
-          </span>
-          <h1 className="mt-10 max-w-lg text-4xl font-bold leading-[1.15] tracking-tight text-white xl:text-5xl">
-            Sign in to your{" "}
-            <span className="bg-gradient-to-r from-indigo-400 to-sky-300 bg-clip-text text-transparent">
-              Website Dashboard
-            </span>
+        <div className="relative z-10 shrink-0">
+          <Image
+            src={logo || "/logo/A2ITLogo.png"}
+            alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
+            width={130}
+            height={40}
+            unoptimized
+            className="h-10 w-auto brightness-0 invert"
+          />
+          <h1 className="mt-6 max-w-md text-4xl font-bold leading-tight tracking-tight text-white">
+            Website Dashboard
           </h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-white/60">
-            Manage blogs, services, portfolio, employees and every site setting
-            from one clean, unified place.
+          <p className="mt-4 max-w-md text-base leading-7 text-white/60">
+            Manage your entire website from one place. Publish blogs, update
+            services and portfolio, add team members and shape every site
+            setting — without touching a line of code.
           </p>
-
-          <ul className="mt-10 space-y-4">
-            {[
-              "Content, portfolio & services management",
-              "Team & employee administration",
-              "Secure, role-based access",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-3 text-sm text-white/75">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
 
-        {/* HRM redirect */}
-        <Link
-          href="/hrm/staff-login"
-          className="group relative mt-12 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur transition hover:border-white/25 hover:bg-white/10"
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative mt-6 min-h-0 w-full flex-1 [mask-image:linear-gradient(to_bottom,transparent,black_16%,black_88%,transparent)] [perspective:1200px]"
         >
-          <div className="flex items-center gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-              >
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-white">HRM employee?</p>
-              <p className="text-xs text-white/55">
-                Attendance, leave, payroll & meals
+          <div className="absolute left-1/2 top-1/2 h-[420px] w-[560px] -translate-x-1/2 -translate-y-1/2 scale-[0.72] xl:scale-[0.9]">
+            <div className="absolute left-[230px] top-[10px] w-[290px] rounded-xl border border-white/10 bg-[#111d36]/95 p-4 shadow-2xl shadow-black/50 [transform:rotateX(12deg)_rotateY(-16deg)_rotateZ(4deg)]">
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-white/45">
+                  Analytics
+                </span>
+                <span className="flex gap-1">
+                  <i className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                  <i className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                </span>
+              </div>
+              <p className="mt-1 text-xs font-semibold text-white">
+                Performance overview
               </p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <MiniDonut value={78} label="78%" />
+                <MiniDonut value={52} label="52%" />
+                <MiniDonut value={90} label="90%" />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-2">
+                <div>
+                  <p className="mb-1 text-[8px] text-white/40">This month</p>
+                  <MiniBars heights={[40, 65, 50, 80, 60, 90]} />
+                </div>
+                <div>
+                  <p className="mb-1 text-[8px] text-white/40">Last month</p>
+                  <MiniBars heights={[55, 35, 70, 45, 85, 60]} />
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute left-[10px] top-[100px] w-[250px] rounded-xl border border-white/20 bg-white p-3 shadow-2xl shadow-black/50 [transform:rotateX(8deg)_rotateY(14deg)_rotateZ(-6deg)]">
+              <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-rose-300" />
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                <span className="ml-2 text-[8px] font-medium text-slate-400">
+                  a2itltd.com
+                </span>
+              </div>
+              <div className="mt-2 rounded-lg bg-[#0b1830] p-3">
+                <p className="text-[8px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                  A2IT Ltd
+                </p>
+                <p className="mt-1.5 text-sm font-bold leading-tight text-white">
+                  Your website, connected.
+                </p>
+                <span className="mt-2 inline-block rounded bg-cyan-400 px-2 py-1 text-[7px] font-bold text-slate-900">
+                  Explore
+                </span>
+                <div className="mt-3 flex gap-1">
+                  <span className="h-6 flex-1 rounded bg-white/10" />
+                  <span className="h-6 flex-1 rounded bg-white/10" />
+                  <span className="h-6 flex-1 rounded bg-cyan-400/30" />
+                </div>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="rounded bg-slate-50 p-2">
+                  <p className="text-[7px] font-bold tracking-wide text-slate-400">
+                    FEATURES
+                  </p>
+                  <p className="mt-1 text-[7px] leading-[10px] text-slate-500">
+                    Content &amp; services
+                  </p>
+                </div>
+                <div className="rounded bg-slate-50 p-2">
+                  <p className="text-[7px] font-bold tracking-wide text-slate-400">
+                    FUTURES
+                  </p>
+                  <p className="mt-1 text-[7px] leading-[10px] text-slate-500">
+                    Team &amp; settings
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute left-[150px] top-[210px] w-[310px] rounded-xl border border-white/10 bg-[#0f1a31]/95 p-4 shadow-2xl shadow-black/50 [transform:rotateX(10deg)_rotateY(-8deg)_rotateZ(2deg)]">
+              <p className="text-[9px] font-semibold text-white/45">
+                Traffic overview
+              </p>
+              <svg viewBox="0 0 300 80" className="mt-2 h-16 w-full">
+                <defs>
+                  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 70 L30 55 L60 62 L90 35 L120 45 L150 22 L180 38 L210 15 L240 28 L270 8 L300 18 L300 80 L0 80 Z"
+                  fill="url(#areaGradient)"
+                />
+                <path
+                  d="M0 70 L30 55 L60 62 L90 35 L120 45 L150 22 L180 38 L210 15 L240 28 L270 8 L300 18"
+                  fill="none"
+                  stroke="#22d3ee"
+                  strokeWidth="2"
+                />
+              </svg>
+            </div>
+
+            <div className="absolute left-[380px] top-[220px] w-[180px] rounded-xl border border-white/10 bg-[#111d36]/95 p-3 shadow-2xl shadow-black/50 [transform:rotateX(10deg)_rotateY(-18deg)_rotateZ(-4deg)]">
+              <p className="text-[9px] font-semibold text-white/45">Overview</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {[
+                  { label: "Visitors", value: "12.4k" },
+                  { label: "Revenue", value: "$8.2k" },
+                  { label: "Blogs", value: "24" },
+                  { label: "Team", value: "08" },
+                ].map((tile) => (
+                  <div
+                    key={tile.label}
+                    className="rounded-lg border border-white/5 bg-white/[0.04] p-2"
+                  >
+                    <p className="text-[7px] text-white/40">{tile.label}</p>
+                    <p className="text-[11px] font-semibold text-white">
+                      {tile.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition group-hover:bg-white group-hover:text-slate-900">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </span>
-        </Link>
+        </div>
       </section>
 
-      {/* ── Right: login form ─────────────────────────────────────────── */}
-      <section className="flex items-center justify-center px-5 py-12 sm:px-8">
+      <section className="flex items-center justify-center px-6 py-12 sm:px-10">
         <div className="w-full max-w-sm">
-          {/* mobile brand */}
           <div className="mb-8 lg:hidden">
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">
-              A2IT Ltd
-            </span>
+            <Image
+              src={logo || "/logo/A2ITLogo.png"}
+              alt={siteName ? `${siteName} logo` : "A2IT Ltd logo"}
+              width={130}
+              height={40}
+              unoptimized
+              className="h-9 w-auto"
+            />
           </div>
 
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950">
-              Welcome back
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Sign in to your Website Dashboard account.
-            </p>
-          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Welcome back
+          </h2>
+          <p className="mt-2 text-sm text-slate-500">
+            Sign in to your Website Dashboard.
+          </p>
 
-          <form className="space-y-5" onSubmit={handleSubmit}>
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
             <div>
               <label
                 htmlFor="email"
@@ -172,34 +282,17 @@ export default function Page() {
               >
                 Email address
               </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-5 w-5"
-                  >
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-10 6L2 7" />
-                  </svg>
-                </span>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 pl-11 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-4 focus:ring-slate-900/5"
-                  placeholder="you@a2itltd.com"
-                  required
-                />
-              </div>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className={inputClass}
+                placeholder="you@a2itltd.com"
+                required
+              />
             </div>
 
             <div>
@@ -210,21 +303,6 @@ export default function Page() {
                 Password
               </label>
               <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-5 w-5"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                </span>
                 <input
                   id="password"
                   name="password"
@@ -232,101 +310,46 @@ export default function Page() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 pl-11 pr-12 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-4 focus:ring-slate-900/5"
+                  className={`${inputClass} pr-12`}
                   placeholder="Enter your password"
                   required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
+                  onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 transition hover:text-slate-700"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-medium text-slate-500 hover:text-slate-800"
                 >
-                  {showPassword ? (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-5 w-5"
-                    >
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20" />
-                    </svg>
-                  ) : (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-5 w-5"
-                    >
-                      <path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
+                  {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
             </div>
 
-            {status && !error ? (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-slate-900" />
-                {status}
-              </div>
-            ) : null}
-
-            {error ? (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {error}
-              </div>
-            ) : null}
+            <div aria-live="polite" className="min-h-5 text-sm">
+              {error ? (
+                <p className="text-rose-600">{error}</p>
+              ) : status ? (
+                <p className="text-slate-500">{status}</p>
+              ) : null}
+            </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/15 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
+              className="w-full rounded-lg bg-[#2563eb] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {loading ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  Signing in...
-                </>
-              ) : (
-                "Sign in"
-              )}
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
-          {/* mobile HRM link */}
-          <Link
-            href="/hrm/staff-login"
-            className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm transition hover:border-slate-300 hover:bg-slate-100 lg:hidden"
-          >
-            <span className="font-medium text-slate-700">
-              HRM employee? Go to HRM login
-            </span>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4 text-slate-500"
+          <p className="mt-8 text-center text-sm text-slate-500">
+            HRM employee?{" "}
+            <Link
+              href="/hrm/staff-login"
+              className="font-medium text-[#2563eb] hover:underline"
             >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-
-          <p className="mt-8 text-center text-xs text-slate-400">
-            Protected area · A2IT Ltd © {new Date().getFullYear()}
+              Go to HRM login
+            </Link>
           </p>
         </div>
       </section>

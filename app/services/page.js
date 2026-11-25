@@ -45,12 +45,17 @@ export const metadata = {
   },
 };
 
-export default function ServicesPage() {
+import ServicesHub from "@/components/services/ServicesHub";
+import { getHubCategories, getHubServices } from "@/lib/servicesFallback";
+
+export default async function ServicesPage() {
+  const services = await getHubServices();
+  const categories = await getHubCategories(services);
+
   return (
     <>
-      <h1 className="text-3xl font-bold mb-6">Our Services</h1>
-      {/* Render your service categories/components here */}
-      
+      <ServicesHub services={services} categories={categories} />
+
       {/* 🔹 Schema Markup for Services */}
       <script
         type="application/ld+json"
@@ -74,18 +79,10 @@ export default function ServicesPage() {
             hasOfferCatalog: {
               "@type": "OfferCatalog",
               name: "IT Services",
-              itemListElement: [
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Web Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Mobile App Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "UI/UX Design" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "SEO & SEM" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "PPC / Paid Media" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Amazon Marketing" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "ERP Solutions" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Hosting & Cloud Services" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "Shopify Development" } },
-                { "@type": "Offer", itemOffered: { "@type": "Service", name: "E-commerce Solutions" } },
-              ],
+              itemListElement: services.map((service) => ({
+                "@type": "Offer",
+                itemOffered: { "@type": "Service", name: service.title },
+              })),
             },
           }),
         }}

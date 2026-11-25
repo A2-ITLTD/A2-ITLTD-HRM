@@ -23,6 +23,9 @@ import {
   fetchSectionContent,
   saveSectionContent,
 } from "@/lib/api/serviceContent";
+import { buildServiceContentDefaults } from "@/lib/serviceContent/serviceDefaults";
+import { fetchServiceByPath } from "@/lib/api/services";
+import { fetchTrackRecords } from "@/lib/api/trackRecords";
 
 const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
@@ -33,6 +36,7 @@ export default function ServiceContentEditor() {
   const { key } = useParams();
   const { token, isAdmin, isModerator } = useAuth();
   const schema = getSectionSchema(key);
+  const contentKey = schema?.key || key;
 
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,12 +50,27 @@ export default function ServiceContentEditor() {
       return;
     }
     let active = true;
-    fetchSectionContent(key).then((stored) => {
-      if (active) {
-        setContent(mergeContent(schema.defaults, stored));
+    const isServicePage = String(contentKey).startsWith("service--");
+    const slug = isServicePage ? String(contentKey).slice("service--".length) : "";
+
+    Promise.all([
+      fetchSectionContent(contentKey),
+      isServicePage ? fetchTrackRecords() : Promise.resolve([]),
+      isServicePage ? fetchServiceByPath(`/services/${slug}`) : Promise.resolve(null),
+    ])
+      .then(([stored, records, service]) => {
+        if (!active) return;
+        const defaults = isServicePage
+          ? buildServiceContentDefaults(service || {}, records || [])
+          : schema.defaults;
+        setContent(mergeContent(defaults, stored));
         setLoading(false);
-      }
-    });
+      })
+      .catch(() => {
+        if (!active) return;
+        setContent(clone(schema.defaults));
+        setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -144,7 +163,7 @@ export default function ServiceContentEditor() {
     try {
       setSaving(true);
       setStatus("");
-      await saveSectionContent(key, content, token);
+      await saveSectionContent(contentKey, content, token);
       setStatus("saved");
       setTimeout(() => setStatus(""), 2500);
     } catch (err) {
@@ -155,16 +174,40 @@ export default function ServiceContentEditor() {
     }
   };
 
-  const handleReset = () => {
-    if (window.confirm("Reset all fields back to the original text?")) {
+  const handleReset = async () => {
+    if (!window.confirm("Reset all fields back to the original text?")) return;
+
+    if (!String(contentKey).startsWith("service--")) {
       setContent(clone(schema.defaults));
+      return;
     }
+
+    const slug = String(contentKey).slice("service--".length);
+    const [records, service] = await Promise.all([
+      fetchTrackRecords(),
+      fetchServiceByPath(`/services/${slug}`),
+    ]);
+    setContent(buildServiceContentDefaults(service || {}, records || []));
   };
 
   const inputClass =
     "w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 shadow-sm focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 outline-none transition";
 
   const renderScalar = (field, value, onChange, uploadKey) => {
+    if (field.type === "toggle") {
+      const enabled = Boolean(value);
+      return (
+        <button
+          type="button"
+          onClick={() => onChange(!enabled)}
+          aria-pressed={enabled}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${enabled ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-slate-200 text-slate-600 hover:bg-slate-300"}`}
+        >
+          <span className={`h-2 w-2 rounded-full ${enabled ? "bg-white" : "bg-slate-500"}`} />
+          {enabled ? "Visible on page" : "Hidden — click to show"}
+        </button>
+      );
+    }
     if (field.type === "textarea") {
       return (
         <textarea
@@ -212,6 +255,48 @@ export default function ServiceContentEditor() {
         </div>
       );
     }
+    if (field.type === "badge") {
+      return (
+        <div className="flex flex-wrap gap-2">
+          {(field.options || []).map((option) => {
+            const active = value === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange(active ? "" : option.value)}
+                className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                  active
+                    ? "border-blue-600 bg-blue-600 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (field.type === "select") {
+      return (
+        <select
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          className={inputClass}
+        >
+          <option value="">Select currency</option>
+          {(field.options || []).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      );
+    }
+
     return (
       <input
         type="text"

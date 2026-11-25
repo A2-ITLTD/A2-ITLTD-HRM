@@ -1,173 +1,123 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import Image from "next/image"; // ✅ Next.js Image
+import Image from "next/image";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Check } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn } from "react-icons/fa";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 
-const WhoRWe = () => {
+const strengths = [
+  "A senior, collaborative team",
+  "Solutions designed around your business",
+  "Support from first idea to launch and beyond",
+];
+
+export default function WhoRWe() {
   const site = useSiteSettings();
-  const stats = [
-    {
-      value: "5",
-      label: "Years",
-      description: "Of combined experience in software development",
-    },
-    {
-      value: "100+",
-      label: "Clients",
-      description: "Worldwide satisfied clients",
-    },
-    {
-      value: "200+",
-      label: "Projects",
-      description: "Successfully delivered products",
-    },
-  ];
-
-  const [activeStat, setActiveStat] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveStat((prev) => (prev + 1) % stats.length);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [stats.length]);
+  const shouldReduceMotion = useReducedMotion();
+  const socials = [
+    { url: site.social?.linkedin, icon: <FaLinkedinIn />, label: "LinkedIn" },
+    { url: site.social?.facebook, icon: <FaFacebookF />, label: "Facebook" },
+    { url: site.social?.instagram, icon: <FaInstagram />, label: "Instagram" },
+  ].filter((social) => social.url);
 
   return (
-    <section
-      className="relative py-16 px-4 sm:px-6 md:px-16 overflow-hidden bg-cover bg-center"
-      style={{
-        backgroundImage: `url(/assets/backgroundImg/office-background.jpg)`,
-      }}
-    >
-      {/* Background image with dark overlay */}
-      <div className="absolute inset-0">
-        <img
-          src="/assets/backgroundImg/office-background.jpg"
-          alt="Office background"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-black opacity-64" />
-      </div>
-
-      {/* Glow */}
-      <div className="absolute inset-0 opacity-10">
+    <section className="bg-white py-14 sm:py-20">
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20 lg:px-10">
         <motion.div
-          className="absolute top-1/4 left-1/4 w-40 sm:w-60 h-40 sm:h-60 rounded-full bg-gradient-to-br from-[#00f0ff] to-[#0066ff]"
-          animate={{ x: [0, 20, 0], y: [0, 20, 0], opacity: [0.1, 0.15, 0.1] }}
-          transition={{ duration: 15, repeat: Infinity, repeatType: "reverse" }}
-          style={{ filter: "blur(80px)" }}
-        />
-      </div>
-
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-12 lg:gap-16 relative z-10">
-        {/* Left Column */}
-        <motion.div
-          initial={{ opacity: 0, x: -50 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8 }}
-          className="lg:w-1/2 text-[#e0e0ff]"
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 64 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: "easeOut" }}
+          className="relative"
         >
-          <div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 text-white">
-              What is <span className="text-[#0066ff]">A2IT</span>?
-            </h2>
-            <motion.div
-              className="h-1 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] rounded-full"
-              initial={{ width: 0 }}
-              whileInView={{ width: "100%" }}
-              transition={{ duration: 1, delay: 0.3 }}
-            />
-          </div>
-
-          <div className="space-y-6 mt-8">
-            <p className="text-white sm:text-lg leading-relaxed">
-              <span className="font-medium">A2IT</span>, the love of business,
-              is a service provider of business minded, well focused young IT
-              professionals.
-            </p>
-            <p className="text-white sm:text-lg leading-relaxed">
-              We provide quality and expedient services and are in a position to
-              appreciate our customer’s need emphatically, especially when it
-              comes to their concern as to the project launching. Our
-              professional team for Web Development, Web Programming, Designing
-              and Marketing, create clean, unique and resourceful works that you
-              must love.
-            </p>
-
-            <div className="flex space-x-4">
-              {[
-                { url: site.social?.facebook, icon: <FaFacebookF /> },
-                { url: site.social?.instagram, icon: <FaInstagram /> },
-                { url: site.social?.linkedin, icon: <FaLinkedinIn /> },
-              ]
-                .filter((s) => s.url)
-                .map((s, i) => (
-                  <a
-                    key={i}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-[#0066ff] hover:bg-[#00f0ff] p-2 rounded text-white transition-colors"
-                  >
-                    {s.icon}
-                  </a>
-                ))}
+          <div className="relative mx-auto aspect-[5/4] w-full max-w-[580px]">
+            <div className="absolute left-0 top-0 h-[72%] w-[77%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (6).jpeg"
+                alt="Online retail website design and product experience"
+                fill
+                sizes="(max-width: 1024px) 70vw, 34vw"
+                className="object-cover object-top"
+              />
+            </div>
+            <div className="absolute right-0 top-[14%] h-[43%] w-[48%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (4).jpeg"
+                alt="Electric bike online store project preview"
+                fill
+                sizes="(max-width: 1024px) 45vw, 22vw"
+                className="object-cover object-top"
+              />
+            </div>
+            <div className="absolute bottom-0 left-[13%] h-[39%] w-[55%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
+              <Image
+                src="/images/project (9).jpeg"
+                alt="Fashion eCommerce storefront project preview"
+                fill
+                sizes="(max-width: 1024px) 50vw, 26vw"
+                className="object-cover object-top"
+              />
             </div>
           </div>
         </motion.div>
 
-        {/* Right Column - Stats */}
-        <div className="lg:w-1/2 relative flex flex-col items-center justify-center gap-2 lg:block h-auto lg:h-[400px]">
-          {stats.map((stat, index) => (
-            <motion.div
-              key={index}
-              className={`bg-white p-6 rounded-xl border border-[#00f0ff]/20 
-        w-[220px] text-center
-        ${activeStat === index ? "z-10" : "z-0"}
-        lg:absolute`}
-              style={
-                index === 0
-                  ? {
-                      left: "0%",
-                      top: "20%",
-                      transform: "translate(-50%, -50%)",
-                    }
-                  : index === 1
-                    ? {
-                        left: "50%",
-                        top: "60%",
-                        transform: "translate(-50%, -50%)",
-                      }
-                    : {
-                        left: "25%",
-                        top: "40%",
-                        transform: "translate(-50%, -50%)",
-                      }
-              }
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{
-                opacity: activeStat === index ? 1 : 0.7,
-                scale: activeStat === index ? 1.05 : 0.95,
-              }}
-              transition={{ duration: 0.5, ease: "easeInOut" }}
-              whileHover={{ scale: 1.1 }}
+        <motion.div
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 72 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.75, delay: shouldReduceMotion ? 0 : 0.14, ease: "easeOut" }}
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 sm:text-sm">
+            Who we are
+          </p>
+          <h2 className="mt-4 max-w-xl text-balance text-3xl font-semibold leading-tight tracking-[-0.035em] text-slate-950 sm:text-4xl lg:text-5xl">
+            A technology partner invested in your success.
+          </h2>
+          <p className="mt-6 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+            A2IT helps organizations turn complex ideas into useful digital
+            experiences. Our team brings design, engineering, commerce, and
+            digital growth together to build solutions that work in the real
+            world.
+          </p>
+          <ul className="mt-7 space-y-3">
+            {strengths.map((strength) => (
+              <li key={strength} className="flex items-start gap-3 text-slate-700">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                  <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+                <span className="leading-6">{strength}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-9 flex flex-wrap items-center gap-5">
+            <Link
+              href="/about"
+              className="group inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
             >
-              <h3 className="text-[#0066ff] text-4xl font-bold">
-                {stat.value}
-              </h3>
-              <p className="text-black text-lg font-semibold mt-1">
-                {stat.label}
-              </p>
-              <p className="text-black/60 text-sm mt-2">{stat.description}</p>
-            </motion.div>
-          ))}
-        </div>
+              More about A2IT
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+            {socials.length > 0 && (
+              <div className="flex items-center gap-2" aria-label="Social media">
+                {socials.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`A2IT on ${social.label}`}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  >
+                    {social.icon}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
       </div>
     </section>
   );
-};
-
-export default WhoRWe;
+}

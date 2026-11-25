@@ -1,16 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { FileText, ChevronRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import DashboardLayout from "../../components/DashboardLayout";
 import { getSectionsByPage } from "@/lib/serviceContent/registry";
+import { fetchPublicServices } from "@/lib/api/services";
 
 export default function ServiceContentListPage() {
   const { isAdmin, isModerator } = useAuth();
-  const groups = getSectionsByPage();
+  const [services, setServices] = useState([]);
+
+  useEffect(() => {
+    fetchPublicServices().then(setServices);
+  }, []);
+
+  const groups = useMemo(() => getSectionsByPage(services), [services]);
 
   if (!isAdmin && !isModerator) {
     return (

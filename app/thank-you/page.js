@@ -2,8 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Lottie from "lottie-react";
+import LottieImport from "lottie-react";
 import animationData from "@/public/document.json";
+
+const Lottie = LottieImport?.default || LottieImport;
 import {
   THANK_YOU_DELAY_MS,
   getReturnToFromStorage,

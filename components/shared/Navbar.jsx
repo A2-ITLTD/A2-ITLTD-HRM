@@ -1,17 +1,21 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
-import { FaDownload, FaBars, FaTimes } from "react-icons/fa";
-import { IoIosArrowDown } from "react-icons/io";
-import Logo from "./Logo";
+
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { FaBars, FaTimes } from "react-icons/fa";
+import { IoIosArrowDown } from "react-icons/io";
+import { FiArrowRight } from "react-icons/fi";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Logo from "./Logo";
 import { ServiceIcon } from "@/lib/serviceIcons";
 import { fetchPublicServices } from "@/lib/api/services";
+import { cleanDescription } from "@/lib/servicesFallback";
+import { SOLUTION_COLUMNS, buildSolutionGroups } from "@/lib/solutions";
+import { fetchSolutions } from "@/lib/api/solutions";
+import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
 
-// Fallback used if the API is unreachable — keeps the navbar working offline.
 const FALLBACK_SERVICES = [
-  { title: "Design & Development", path: "/services/design-development", icon: "FaLaptopCode" },
   { title: "E-Commerce", path: "/services/e-commerce", icon: "FaCartShopping" },
   { title: "Amazon", path: "/services/amazon", icon: "FaAmazon" },
   { title: "Shopify", path: "/services/shopify", icon: "FaShopify" },
@@ -19,147 +23,147 @@ const FALLBACK_SERVICES = [
   { title: "SEO / SEM / PPC", path: "/services/seo", icon: "FaSearch" },
   { title: "Server and Hosting Services", path: "/services/server-hosting", icon: "FaUsers" },
   { title: "E-bay", path: "/services/e-bay", icon: "FaEbay" },
+  { title: "Mobile App Development", path: "/services/mobile-app", icon: "FaMobileAlt" },
+  { title: "Social Media", path: "/services/social-media", icon: "FaBullhorn" },
 ];
 
-const Navbar = () => {
+const SERVICE_GROUPS = [
+  {
+    id: "development",
+    title: "Web & App Development",
+    icon: "FaLaptopCode",
+    matches: ["mobile-app", "wordpress", "webflow"],
+    featuredTitle: "Build digital experiences made for growth.",
+    featuredDescription: "From websites to mobile apps, create useful digital products tailored to your business.",
+    featuredPath: "/contact?service=custom-web-development",
+    featuredLink: "Explore development",
+  },
+  {
+    id: "ai",
+    title: "AI & Automation",
+    icon: "FaBrain",
+    matches: ["ai"],
+    featuredTitle: "Put AI to work in your business.",
+    featuredDescription: "Explore practical ways to connect AI with the tools and workflows you already use.",
+    featuredPath: "/contact?service=ai-integration",
+    featuredLink: "Discuss AI solutions",
+  },
+  {
+    id: "commerce",
+    title: "Commerce & Marketplaces",
+    icon: "FaShoppingBag",
+    matches: ["e-commerce", "shopify", "amazon", "e-bay"],
+    featuredTitle: "Make every channel work harder.",
+    featuredDescription: "Build better shopping experiences and grow your presence across leading marketplaces.",
+    featuredPath: "/services/e-commerce",
+    featuredLink: "Explore commerce",
+  },
+  {
+    id: "growth",
+    title: "Digital Growth",
+    icon: "FaChartLine",
+    matches: ["seo", "social-media"],
+    featuredTitle: "Connect with the people who matter.",
+    featuredDescription: "Build visibility, reach the right audience, and create momentum for your business.",
+    featuredPath: "/services/seo",
+    featuredLink: "Explore digital growth",
+  },
+  {
+    id: "systems",
+    title: "Business Systems & Hosting",
+    icon: "FaServer",
+    matches: ["erp", "server-hosting"],
+    featuredTitle: "Technology that keeps business moving.",
+    featuredDescription: "Support essential operations with connected systems and dependable infrastructure.",
+    featuredPath: "/services/erp",
+    featuredLink: "Explore business systems",
+  },
+];
+
+const CATEGORY_GROUP = {
+  development: "development",
+  design: "development",
+  ecommerce: "commerce",
+  "e-commerce": "commerce",
+  commerce: "commerce",
+  marketing: "growth",
+  growth: "growth",
+  ai: "ai",
+  systems: "systems",
+};
+
+const SERVICE_SUMMARIES = {
+  "mobile-app": "Mobile applications designed for customers and teams.",
+  erp: "Connected systems to simplify and scale business operations.",
+  "e-commerce": "Online stores and commerce experiences made to convert.",
+  shopify: "Shopify stores, integrations, and ongoing growth support.",
+  amazon: "Marketplace strategy and support to grow your Amazon business.",
+  "e-bay": "eBay store setup, management, and marketplace growth.",
+  seo: "Search visibility and organic growth for your business.",
+  "social-media": "Social strategy and content that builds your audience.",
+  "server-hosting": "Reliable hosting and infrastructure for your digital products.",
+  "ai-integration": "Connect AI capabilities with your products, tools, and business workflows.",
+  "ai-automation": "Use AI to streamline repetitive tasks and improve everyday processes.",
+};
+
+function getServicePathKey(path = "") {
+  return path.replace(/^\/services\//, "").replace(/^\//, "").toLowerCase();
+}
+
+function getServiceSummary(service) {
+  const cleaned = cleanDescription(service.description);
+  return cleaned || SERVICE_SUMMARIES[getServicePathKey(service.path)] || "Explore how this service can support your business.";
+}
+
+const COMPANY_LINKS = [
+  { title: "About A2IT", path: "/about", description: "Get to know our team and how we work." },
+  { title: "Careers", path: "/careers", description: "Explore opportunities to grow your career with A2IT." },
+  { title: "Case Studies", path: "/case-studies", description: "See how we solve client challenges and deliver measurable results." },
+  { title: "Ideas & insights", path: "/blog", description: "Read our latest articles and perspectives." },
+  { title: "Contact our team", path: "/contact", description: "Tell us about your goals and project." },
+];
+
+function DropdownChevron({ open }) {
+  return (
+    <IoIosArrowDown
+      aria-hidden="true"
+      className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+    />
+  );
+}
+
+export default function Navbar() {
   const pathname = usePathname();
-
-  // Check if current path is the one where navbar should be hidden
-  const hideNavbarPaths = ["/promotions/website/"]; // Add your paths here
-  const shouldHideNavbar = hideNavbarPaths.includes(pathname);
-
-  // If navbar should be hidden, return null (render nothing)
-  if (shouldHideNavbar) {
-    return null;
-  }
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const isHomePage = pathname === "/";
+  const navRef = useRef(null);
+  const closeTimer = useRef(null);
+  const [services, setServices] = useState([...FALLBACK_SERVICES]);
+  const [openDesktopMenu, setOpenDesktopMenu] = useState(null);
+  const [openMobileMenu, setOpenMobileMenu] = useState(null);
+  const [selectedServiceGroup, setSelectedServiceGroup] = useState("development");
+  const [serviceDirection, setServiceDirection] = useState(1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const timeoutRef = useRef(null);
-  const mobileMenuRef = useRef(null);
-  const dropdownRef = useRef(null);
+  const [solutionColumns, setSolutionColumns] = useState(SOLUTION_COLUMNS);
+  const reduceMotion = useReducedMotion();
+  const isHomeHero = isHomePage && !isScrolled;
 
-  // Debug current pathname
-  useEffect(() => {
-    console.log("Current pathname:", pathname);
-  }, [pathname]);
+  const hideNavbar = pathname === "/promotions/website/";
 
-  // Check if current path is active
-  const isActive = (path) => {
-    if (!pathname) return false;
-
-    if (path === "/") {
-      return pathname === path;
-    }
-    return pathname.startsWith(path);
-  };
-
-  // Check if any service page is active
-  const isServicesActive = () => {
-    if (!pathname) return false;
-    if (pathname.startsWith("/services")) return true;
-    return services.some((s) => s.path && pathname.startsWith(s.path));
-  };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 10) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Close mobile menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        mobileMenuOpen &&
-        mobileMenuRef.current &&
-        !mobileMenuRef.current.contains(event.target) &&
-        !event.target.closest("button[aria-label='Toggle menu']")
-      ) {
-        setMobileMenuOpen(false);
-        setServicesOpen(false);
-      }
-
-      if (
-        dropdownOpen &&
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target) &&
-        !event.target.closest("button[onClick]")
-      ) {
-        setDropdownOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [mobileMenuOpen, dropdownOpen]);
-
-  const handleMouseEnter = () => {
-    clearTimeout(timeoutRef.current);
-    setDropdownOpen(true);
-  };
-
-  const handleMouseLeave = () => {
-    timeoutRef.current = setTimeout(() => {
-      setDropdownOpen(false);
-    }, 200);
-  };
-
-  const handleToggleClick = () => {
-    setDropdownOpen((prev) => !prev);
-  };
-
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen((prev) => !prev);
-    setServicesOpen(false);
-  };
-
-  const toggleMobileServices = () => {
-    setServicesOpen((prev) => !prev);
-  };
-
-  const handleServiceClick = () => {
-    setDropdownOpen(false);
-    setMobileMenuOpen(false);
-    setServicesOpen(false);
-  };
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) {
-        setMobileMenuOpen(false);
-        setServicesOpen(false);
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const [services, setServices] = useState(FALLBACK_SERVICES);
-
-  // Load services from the dashboard-managed database. If it fails or is
-  // empty, we keep the fallback list so the navbar never breaks.
   useEffect(() => {
     let active = true;
     fetchPublicServices().then((data) => {
       if (active && data.length > 0) {
-        setServices(
-          data.map((s) => ({
-            title: s.title,
-            path: s.path,
-            icon: s.icon,
-          })),
-        );
+        const combined = data
+          .filter((service) => service.showInMenu !== false)
+          .map(({ title, path, icon, description, category, order }) => ({ title, path, icon, description, category, order }));
+        const seenTitles = new Set();
+        setServices(combined.filter((service) => {
+          const titleKey = service.title?.trim().toLowerCase();
+          if (!titleKey || seenTitles.has(titleKey)) return false;
+          seenTitles.add(titleKey);
+          return true;
+        }));
       }
     });
     return () => {
@@ -167,210 +171,581 @@ const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetchSolutions({ signal: controller.signal }),
+      fetchSolutionGroups({ signal: controller.signal }),
+    ])
+      .then(([items, groups]) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        setSolutionColumns(
+          buildSolutionGroups(items, groups).map((group) => ({
+            title: group.navTitle,
+            items: group.items.map((item) => ({
+              title: item.title,
+              description: item.description,
+              path: `/solutions/#${item.key}`,
+            })),
+          })),
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenDesktopMenu(null);
+        setMobileMenuOpen(false);
+        setOpenMobileMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!pathname) return;
+    setOpenDesktopMenu(null);
+    setMobileMenuOpen(false);
+    setOpenMobileMenu(null);
+  }, [pathname]);
+
+  const normalizePath = (value) =>
+    String(value || "").split("?")[0].replace(/\/+$/, "") || "/";
+
+  const isActive = (path) =>
+    Boolean(pathname) && normalizePath(path) === normalizePath(pathname);
+  const servicesActive = pathname?.startsWith("/services");
+  const solutionActive = pathname?.startsWith("/solutions");
+  const companyActive = COMPANY_LINKS.some(({ path }) => isActive(path));
+
+  const openMenu = (menu) => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setOpenDesktopMenu(menu);
+  };
+
+  const delayCloseMenu = () => {
+    closeTimer.current = setTimeout(() => setOpenDesktopMenu(null), 260);
+  };
+
+  const closeMenus = () => {
+    setOpenDesktopMenu(null);
+    setOpenMobileMenu(null);
+    setMobileMenuOpen(false);
+  };
+
+  const linkClass = (active) =>
+    isHomeHero
+      ? `text-white/90 transition-colors duration-200 hover:text-white ${active ? "font-semibold text-white" : ""}`
+      : `transition-colors duration-200 hover:text-[#006dff] ${active ? "font-semibold text-[#006dff]" : "text-slate-600"}`;
+
+  const renderServiceLinks = (mobile = false) => {
+    const activePaths = new Set();
+    return services.map(({ title, path, icon }, index) => {
+      const pathKey = normalizePath(path);
+      const active = isActive(path) && !activePaths.has(pathKey);
+      if (active) activePaths.add(pathKey);
+      return (
+        <Link
+          href={path}
+          key={`${path || "service"}-${index}`}
+          onClick={closeMenus}
+          className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-slate-50 hover:text-[#006dff] ${
+            active ? "bg-blue-50 font-semibold text-[#006dff]" : "text-slate-700"
+          } ${mobile ? "text-sm" : "text-[15px]"}`}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-100">
+            <ServiceIcon name={icon} />
+          </span>
+          {title}
+        </Link>
+      );
+    });
+  };
+
+  const allMenuServices = [...services].filter((service, index, all) => {
+    const identity = (service.title || service.menuKey || service.path || "").trim().toLowerCase();
+    return all.findIndex((candidate) =>
+      (candidate.title || candidate.menuKey || candidate.path || "").trim().toLowerCase() === identity,
+    ) === index;
+  });
+
+  const groupedServices = SERVICE_GROUPS.map((group, groupIndex) => {
+    const groupItems = allMenuServices.filter((service) => {
+      const key = getServicePathKey(service.path);
+      const categoryGroupId = CATEGORY_GROUP[String(service.category || "").trim().toLowerCase()];
+      const categoryGroup = categoryGroupId
+        ? SERVICE_GROUPS.findIndex((candidate) => candidate.id === categoryGroupId)
+        : -1;
+      const groupForService = categoryGroup >= 0
+        ? categoryGroup
+        : SERVICE_GROUPS.findIndex((candidate) => candidate.matches.some((match) => key.includes(match)));
+      return (groupForService < 0 ? SERVICE_GROUPS.length - 1 : groupForService) === groupIndex;
+    }).sort((a, b) => (a.order ?? a.menuOrder ?? 10) - (b.order ?? b.menuOrder ?? 10));
+    const seenServices = new Set();
+    return {
+      ...group,
+      services: groupItems.filter((service) => {
+        const key = (service.menuKey || service.path || service.title || "").trim().toLowerCase();
+        if (seenServices.has(key)) return false;
+        seenServices.add(key);
+        return true;
+      }),
+    };
+  });
+  const activeServiceGroup = groupedServices.find((group) => group.id === selectedServiceGroup) || groupedServices[0];
+
+  const selectServiceGroup = (groupId) => {
+    if (groupId === selectedServiceGroup) return;
+    const currentIndex = SERVICE_GROUPS.findIndex((group) => group.id === selectedServiceGroup);
+    const nextIndex = SERVICE_GROUPS.findIndex((group) => group.id === groupId);
+    setServiceDirection(nextIndex >= currentIndex ? 1 : -1);
+    setSelectedServiceGroup(groupId);
+  };
+
+  if (hideNavbar) return null;
+
   return (
     <nav
-      className={`bg-white text-black px-6 md:px-10 py-4 flex items-center justify-between relative z-50 sticky top-0 transition-all duration-300 font-bold ${
-        isScrolled
-          ? "bg-opacity-90 shadow-[0_4px_20px_0px_rgba(0,240,255,0.3)]"
-          : "bg-opacity-100 shadow-none"
+      ref={navRef}
+      className={`public-navbar ${isHomePage ? "fixed inset-x-0 top-0" : "sticky top-0"} ${isHomeHero ? "home-hero-navbar" : ""} z-50 flex items-center justify-between border-b px-5 py-3.5 font-sans font-medium backdrop-blur-2xl transition-all duration-300 sm:px-8 lg:px-10 ${
+        isHomeHero
+          ? "border-white/15 bg-[#07111f]/45 text-white shadow-none"
+          : "border-blue-100 bg-[#EFF6FF] text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
       }`}
     >
-      <Link href="/" className="flex items-center space-x-2">
+      <Link href="/" onClick={closeMenus} className="flex shrink-0 items-center">
         <Logo />
       </Link>
 
-      <ul className="hidden md:flex space-x-10 items-center text-sm font-medium relative">
+      <ul className="relative hidden items-center gap-7 text-[15px] font-medium lg:flex xl:gap-9">
         <li>
-          <Link
-            href="/"
-            className={`hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/") ? "text-[#006dff] font-bold" : ""
-            }`}
-          >
+          <Link href="/" className={linkClass(isActive("/"))}>
             Home
           </Link>
         </li>
 
         <li
           className="relative"
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
+          onMouseEnter={() => openMenu("services")}
+          onMouseLeave={delayCloseMenu}
+        >
+          <Link
+            href="/services/"
+            className={`${linkClass(servicesActive)} inline-flex items-center gap-1.5`}
+          >
+            Services
+            <DropdownChevron open={openDesktopMenu === "services"} />
+          </Link>
+        </li>
+
+        <li
+          className="relative"
+          onMouseEnter={() => openMenu("solutions")}
+          onMouseLeave={delayCloseMenu}
+        >
+          <Link
+            href="/solutions/"
+            className={`${linkClass(solutionActive)} inline-flex items-center gap-1.5`}
+          >
+            Solutions <DropdownChevron open={openDesktopMenu === "solutions"} />
+          </Link>
+        </li>
+
+        <li>
+          <Link href="/portfolio" className={linkClass(isActive("/portfolio"))}>
+            Our Work
+          </Link>
+        </li>
+
+        <li
+          className="relative"
+          onMouseEnter={() => openMenu("company")}
+          onMouseLeave={delayCloseMenu}
         >
           <button
-            onClick={handleToggleClick}
-            className={`flex items-center gap-1 hover:text-[#006dff] transition-colors duration-200 ${
-              isServicesActive() ? "text-[#006dff] font-bold" : ""
-            }`}
+            type="button"
+            aria-expanded={openDesktopMenu === "company"}
+            onClick={() => setOpenDesktopMenu(openDesktopMenu === "company" ? null : "company")}
+            className={`${linkClass(companyActive)} inline-flex items-center gap-1.5`}
           >
-            Our Services{" "}
-            <IoIosArrowDown
-              className={`transition-transform duration-300 ${
-                dropdownOpen ? "rotate-180" : "rotate-0"
-              }`}
-            />
+            Company <DropdownChevron open={openDesktopMenu === "company"} />
           </button>
-
-          {dropdownOpen && (
-            <div
-              ref={dropdownRef}
-              className="absolute top-full left-[180px] -translate-x-1/2 mt-4 w-[95vw] sm:w-[700px] md:w-[900px] bg-white text-black grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 rounded-xl shadow-2xl z-20 px-6 sm:px-8 py-6 border"
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-            >
-              <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {services.map(({ title, path, icon }, idx) => (
-                  <Link
-                    href={path}
-                    key={path || idx}
-                    className={`flex items-center gap-3 hover:text-[#006dff] cursor-pointer transition-colors duration-200 ${
-                      isActive(path) ? "text-[#006dff] font-bold" : ""
-                    }`}
-                    onClick={handleServiceClick}
-                  >
-                    <div
-                      className={`p-2 rounded-full text-sm mt-1 ${
-                        isActive(path)
-                          ? "bg-gradient-to-r from-[#00f0ff] to-[#0066ff] text-white"
-                          : "bg-[#0066ff] text-[#fff]"
-                      }`}
-                    >
-                      <ServiceIcon name={icon} />
-                    </div>
-                    <div className="text-sm leading-tight mt-1">{title}</div>
-                  </Link>
-                ))}
-              </div>
-
-              <div className="bg-[#0e0e15] border border-[#00f0ff]/20 rounded-lg p-4 relative overflow-hidden flex items-center justify-center text-center">
-                <Image
-                  src="/assets/banner.avif"
-                  alt="banner img"
-                  width="400"
-                  height="400"
-                  unoptimized
-                  className="absolute inset-0 w-full h-full object-cover opacity-30 rounded-md"
-                />
-
-                <div className="relative z-10 flex flex-col items-center justify-center">
-                  <h3 className="text-white font-semibold mb-2">
-                    Download our PDF portfolio
-                  </h3>
-
-                  <p className="text-sm text-[#b0b0ff] mb-4 font-bold">
-                    See our project experience & offerings in detail.
-                  </p>
-
-                  <a
-                    href="/A2it Portfolio.pdf"
-                    download="A2IT-Portfolio"
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:from-[#00c0ff] hover:to-[#0044ff] rounded-full text-sm font-semibold text-[#0a0a12] transition"
-                    onClick={handleServiceClick}
-                  >
-                    <FaDownload /> Download
-                  </a>
-                </div>
-              </div>
-            </div>
-          )}
-        </li>
-
-        <li>
-          <Link
-            href="/about"
-            className={`hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/about") ? "text-[#006dff] font-bold" : ""
-            }`}
-          >
-            About
-          </Link>
-        </li>
-
-        <li>
-          <Link
-            href="/portfolio"
-            className={`hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/portfolio") ? "text-[#006dff] font-bold" : ""
-            }`}
-          >
-            Portfolio
-          </Link>
-        </li>
-
-        <li>
-          <Link
-            href="/blog"
-            className={`hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/blog") ? "text-[#006dff] font-bold" : ""
-            }`}
-          >
-            Blog
-          </Link>
         </li>
       </ul>
 
+      <AnimatePresence initial={false}>
+        {openDesktopMenu === "services" && (
+        <motion.div
+          key="services-mega-menu"
+          initial={{ opacity: 0, y: reduceMotion ? 0 : -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: reduceMotion ? 0 : -5 }}
+          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+          onMouseEnter={() => openMenu("services")}
+          onMouseLeave={delayCloseMenu}
+          className="public-mega-menu absolute left-1/2 top-full z-50 mt-3 hidden max-h-[calc(100vh-96px)] min-h-[430px] w-[calc(100vw-3rem)] max-w-[1280px] -translate-x-1/2 grid-cols-[minmax(220px,0.9fr)_minmax(0,1.8fr)_minmax(240px,0.95fr)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] lg:grid"
+        >
+          <div className="space-y-3 border-r border-slate-200 p-5 lg:p-6">
+            {groupedServices.map((group) => {
+              const selected = selectedServiceGroup === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  onFocus={() => selectServiceGroup(group.id)}
+                  onClick={() => selectServiceGroup(group.id)}
+                  aria-pressed={selected}
+                  className={`flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition duration-300 ${
+                    selected
+                      ? "border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-900/10"
+                      : "border-slate-200 bg-white text-slate-950 hover:border-blue-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${selected ? "bg-white text-blue-700" : "border border-slate-200 bg-white text-blue-700 shadow-sm"}`}>
+                    <ServiceIcon name={group.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="pt-1 text-sm font-semibold leading-5">{group.title}</span>
+                </button>
+              );
+            })}
+          </div>
+          <AnimatePresence mode="wait" initial={false} custom={serviceDirection}>
+            <motion.section
+              key={`services-list-${activeServiceGroup.id}`}
+              custom={serviceDirection}
+              variants={{
+                enter: (direction) => ({ opacity: 0, x: reduceMotion ? 0 : direction * 24 }),
+                center: { opacity: 1, x: 0 },
+                exit: (direction) => ({ opacity: 0, x: reduceMotion ? 0 : direction * -18 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="min-h-[365px] border-r border-slate-200 px-5 py-7 lg:px-6"
+            >
+              <p className="mb-4 text-[11px] font-medium tracking-[0.08em] text-slate-500">
+                {activeServiceGroup.services.length} AVAILABLE SERVICES
+              </p>
+              <div className="grid grid-cols-2 border-l border-t border-slate-200">
+                {(() => {
+                  const activePaths = new Set();
+                  return activeServiceGroup.services.map((service) => {
+                    const pathKey = normalizePath(service.path);
+                    const active = isActive(service.path) && !activePaths.has(pathKey);
+                    if (active) activePaths.add(pathKey);
+                    return (
+                      <Link
+                        key={service.menuKey || service.path || service.title}
+                        href={service.path}
+                        onClick={closeMenus}
+                        className={`group min-h-[136px] border-b border-r border-slate-200 px-3 py-3 transition hover:bg-slate-50 ${active ? "bg-blue-50/70" : ""}`}
+                      >
+                        <span className="flex items-start justify-between gap-2">
+                          <span className={`block text-sm font-medium leading-5 ${active ? "text-blue-700" : "text-slate-950"}`}>
+                            {service.title}
+                          </span>
+                          <FiArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 translate-x-1 text-blue-700 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+                        </span>
+                        <span className="mt-1 block text-xs leading-[18px] text-slate-600">
+                          {getServiceSummary(service)}
+                        </span>
+                      </Link>
+                    );
+                  });
+                })()}
+              </div>
+            </motion.section>
+          </AnimatePresence>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.aside
+              key={`featured-${activeServiceGroup.id}`}
+              initial={{ opacity: 0, x: reduceMotion ? 0 : -18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: reduceMotion ? 0 : 10 }}
+              transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col justify-center px-6 py-9 lg:px-7"
+            >
+              <p className="text-xs font-medium tracking-[0.08em] text-slate-500">FEATURED CAPABILITY</p>
+              <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-tight text-slate-950">
+                {activeServiceGroup.featuredTitle}
+              </h2>
+              <p className="mt-4 text-[13px] leading-5 text-slate-600">
+                {activeServiceGroup.featuredDescription}
+              </p>
+              <Link
+                href={activeServiceGroup.featuredPath}
+                onClick={closeMenus}
+                className="group mt-6 inline-flex w-fit items-center gap-3 border-b border-blue-600 pb-1 text-[13px] font-medium text-blue-700 hover:text-blue-800"
+              >
+                {activeServiceGroup.featuredLink}
+                <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+              </Link>
+            </motion.aside>
+          </AnimatePresence>
+        </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {openDesktopMenu === "solutions" && (
+        <motion.div
+          key="solutions-mega-menu"
+          initial={{ opacity: 0, y: reduceMotion ? 0 : -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: reduceMotion ? 0 : -5 }}
+          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+          onMouseEnter={() => openMenu("solutions")}
+          onMouseLeave={delayCloseMenu}
+          className="public-mega-menu absolute left-1/2 top-full z-50 mt-3 hidden h-[calc(100vh-100px)] min-h-[360px] max-h-[720px] w-[calc(100vw-3rem)] max-w-[1280px] -translate-x-1/2 grid-cols-[3fr_1.15fr] grid-rows-[min-content] overflow-y-scroll overscroll-contain [scrollbar-gutter:stable] rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] lg:grid"
+        >
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(solutionColumns.length, 1)}, minmax(0, 1fr))`,
+            }}
+          >
+            {solutionColumns.map((column) => (
+              <section key={column.title} className="border-r border-slate-200 last:border-r-0">
+                <h2 className="px-5 pb-3 pt-6 text-[11px] font-medium tracking-[0.08em] text-slate-500 lg:px-6">
+                  {column.title}
+                </h2>
+                <div className="mx-3 border-l border-t border-slate-200">
+                  {column.items.map((item) => (
+                    <Link
+                      key={`${column.title}-${item.title}`}
+                      href={item.path}
+                      onClick={closeMenus}
+                      className="group block min-h-[98px] border-b border-r border-slate-200 px-4 py-3.5 transition hover:bg-slate-50"
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="block text-sm font-medium leading-5 text-slate-950">{item.title}</span>
+                        <FiArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 translate-x-1 text-blue-700 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+                      </span>
+                      <span className="mt-1 block text-xs leading-[18px] text-slate-600">{item.description}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+          <aside className="flex flex-col justify-center border-l border-slate-200 bg-slate-50/70 px-6 py-8 lg:px-7">
+            <p className="text-[11px] font-medium tracking-[0.08em] text-slate-500">FEATURED SOLUTION</p>
+            <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-tight text-slate-950">
+              Technology that fits the way you work.
+            </h2>
+            <p className="mt-4 text-[13px] leading-5 text-slate-600">
+              Bring your business goals, customer needs, and existing tools together with a solution designed around you.
+            </p>
+            <Link
+              href="/contact"
+              onClick={closeMenus}
+              className="group mt-6 inline-flex w-fit items-center gap-2 border-b border-blue-600 pb-1 text-[13px] font-medium text-blue-700 hover:text-blue-800"
+            >
+              Discuss a solution
+              <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+            </Link>
+            <Link
+              href="/solutions/"
+              onClick={closeMenus}
+              className="group mt-3 inline-flex w-fit items-center gap-2 border-b border-slate-300 pb-1 text-[13px] font-medium text-slate-700 hover:text-blue-700"
+            >
+              View all solutions
+              <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+            </Link>
+          </aside>
+        </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {openDesktopMenu === "company" && (
+        <motion.div
+          key="company-mega-menu"
+          initial={{ opacity: 0, y: reduceMotion ? 0 : -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: reduceMotion ? 0 : -5 }}
+          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+          onMouseEnter={() => openMenu("company")}
+          onMouseLeave={delayCloseMenu}
+          className="public-mega-menu absolute left-1/2 top-full z-50 mt-3 hidden max-h-[calc(100vh-96px)] w-[calc(100vw-3rem)] max-w-[1280px] -translate-x-1/2 grid-cols-[1fr_1.5fr] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] lg:grid"
+        >
+          <aside className="flex flex-col justify-center border-r border-slate-200 bg-slate-50 px-8 py-9 lg:px-10">
+            <p className="text-[11px] font-medium tracking-[0.08em] text-slate-500">THE COMPANY</p>
+            <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-tight text-slate-950">
+              People and technology, working together.
+            </h2>
+            <p className="mt-4 text-[13px] leading-5 text-slate-600">
+              Meet the team behind A2IT, explore our latest thinking, or start a conversation about what you’re building.
+            </p>
+            <Link
+              href="/about"
+              onClick={closeMenus}
+              className="group mt-6 inline-flex w-fit items-center gap-2 text-[13px] font-semibold text-blue-700 hover:text-blue-800"
+            >
+              Get to know A2IT
+              <FiArrowRight aria-hidden="true" className="translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+            </Link>
+          </aside>
+          <div className="grid grid-cols-2 content-center gap-3 p-5 lg:p-6">
+            {COMPANY_LINKS.map(({ title, path, description }) => (
+              <Link
+                key={path}
+                href={path}
+                onClick={closeMenus}
+                className={`group flex min-h-32 flex-col rounded-xl border border-slate-200 p-4 transition hover:border-blue-200 hover:bg-slate-50 ${
+                  isActive(path) ? "border-blue-200 bg-blue-50/60" : ""
+                }`}
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span className={`block text-sm font-semibold ${isActive(path) ? "text-blue-700" : "text-slate-950"}`}>
+                    {title}
+                  </span>
+                  <FiArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 translate-x-1 text-blue-700 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100" />
+                </span>
+                <span className="mt-2 block text-xs leading-[18px] text-slate-600">
+                    {description}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </motion.div>
+        )}
+      </AnimatePresence>
+
       <Link
         href="/contact"
-        className={`bg-gradient-to-r from-[#0066ff] to-[#00f0ff] hover:from-[#00f0ff] hover:to-[#0066ff] transition-all duration-300 text-white px-3 py-2.5 rounded-full shadow-md text-sm font-semibold hidden md:flex items-center gap-1 ${
-          isActive("/contact")
-            ? "from-[#00f0ff] to-[#00f0ff] text-[#0a0a12] shadow-[0_0_15px_rgba(0,240,255,0.5)]"
-            : ""
+        onClick={closeMenus}
+        className={`group hidden items-center gap-2 rounded-full px-5 py-3 text-base leading-[22.5px] font-semibold shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 lg:flex ${
+          isHomeHero ? "bg-white text-slate-950 hover:bg-blue-50" : "bg-blue-700 text-white hover:bg-blue-800"
         }`}
       >
-        <span className="animate-wave origin-[70%_70%]">👋</span> Contact Us
+        Let’s Talk
+        <FiArrowRight
+          aria-hidden="true"
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+        />
       </Link>
 
-      <div className="md:hidden">
-        <button onClick={toggleMobileMenu} aria-label="Toggle menu">
-          {mobileMenuOpen ? <FaTimes size={22} /> : <FaBars size={22} />}
-        </button>
-      </div>
+      <button
+        type="button"
+        aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={mobileMenuOpen}
+        onClick={() => {
+          setMobileMenuOpen((open) => !open);
+          setOpenMobileMenu(null);
+        }}
+        className={`rounded-lg p-2 transition hover:bg-slate-100/15 lg:hidden ${isHomeHero ? "text-white" : "text-slate-700"}`}
+      >
+        {mobileMenuOpen ? <FaTimes size={20} /> : <FaBars size={20} />}
+      </button>
 
       {mobileMenuOpen && (
-        <div
-          ref={mobileMenuRef}
-          className="absolute top-full left-0 w-full bg-white text-black px-6 py-4 space-y-4 z-40 shadow-lg"
-        >
-          <Link
-            href="/"
-            className={`block py-2 hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/")
-                ? "text-[#006dff] font-bold border-l-4 border-[#00f0ff] pl-3"
-                : "pl-4"
-            }`}
-            onClick={handleServiceClick}
-          >
+        <div className="absolute left-0 top-full z-40 w-full border-t border-slate-200 bg-white px-6 py-4 text-slate-800 shadow-xl lg:hidden">
+          <Link href="/" onClick={closeMenus} className="block py-3 text-base hover:text-blue-700">
             Home
           </Link>
 
-          <div>
-            <button
-              onClick={toggleMobileServices}
-              className={`flex items-center justify-between w-full py-2 hover:text-[#006dff] cursor-pointer transition-colors duration-200 ${
-                isServicesActive()
-                  ? "text-[#006dff] font-bold border-l-4 border-[#00f0ff] pl-3"
-                  : "pl-4"
-              }`}
-            >
-              <span>Our Services</span>
-              <IoIosArrowDown
-                className={`transition-transform duration-300 ${
-                  servicesOpen ? "rotate-180" : "rotate-0"
-                }`}
-              />
-            </button>
+          <div className="border-t border-slate-100">
+            <div className="flex w-full items-center justify-between">
+              <Link href="/services/" onClick={closeMenus} className="py-3 text-base hover:text-blue-700">
+                Services
+              </Link>
+              <button
+                type="button"
+                aria-label="Toggle services menu"
+                aria-expanded={openMobileMenu === "services"}
+                onClick={() => setOpenMobileMenu(openMobileMenu === "services" ? null : "services")}
+                className="px-2 py-3"
+              >
+                <DropdownChevron open={openMobileMenu === "services"} />
+              </button>
+            </div>
+            {openMobileMenu === "services" && (
+              <div className="space-y-1 pb-3">{renderServiceLinks(true)}</div>
+            )}
+          </div>
 
-            {servicesOpen && (
-              <div className="mt-2 space-y-1">
-                {services.map(({ title, path }, idx) => (
+          <div className="border-t border-slate-100">
+            <div className="flex w-full items-center justify-between">
+              <Link href="/solutions/" onClick={closeMenus} className="py-3 text-base hover:text-blue-700">
+                Solutions
+              </Link>
+              <button
+                type="button"
+                aria-label="Toggle solutions menu"
+                aria-expanded={openMobileMenu === "solutions"}
+                onClick={() => setOpenMobileMenu(openMobileMenu === "solutions" ? null : "solutions")}
+                className="px-2 py-3"
+              >
+                <DropdownChevron open={openMobileMenu === "solutions"} />
+              </button>
+            </div>
+            {openMobileMenu === "solutions" && (
+              <div className="max-h-[55vh] space-y-4 overflow-y-auto pb-4 pl-3 pr-1">
+                {solutionColumns.map((column) => (
+                  <section key={column.title}>
+                    <p className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-slate-500">{column.title}</p>
+                    <div className="space-y-1">
+                      {column.items.map((item) => (
+                        <Link
+                          key={`${column.title}-${item.title}`}
+                          href={item.path}
+                          onClick={closeMenus}
+                          className="block rounded-lg px-2 py-2 hover:bg-slate-50"
+                        >
+                          <span className="block text-sm font-medium text-slate-900">{item.title}</span>
+                          <span className="mt-0.5 block text-xs leading-5 text-slate-600">{item.description}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Link href="/portfolio" onClick={closeMenus} className="block border-t border-slate-100 py-3 text-base hover:text-blue-700">
+            Our Work
+          </Link>
+
+          <div className="border-t border-slate-100">
+            <button
+              type="button"
+              aria-expanded={openMobileMenu === "company"}
+              onClick={() => setOpenMobileMenu(openMobileMenu === "company" ? null : "company")}
+              className="flex w-full items-center justify-between py-3 text-base hover:text-blue-700"
+            >
+              Company <DropdownChevron open={openMobileMenu === "company"} />
+            </button>
+            {openMobileMenu === "company" && (
+              <div className="space-y-1 pb-3">
+                {COMPANY_LINKS.map(({ title, path }) => (
                   <Link
+                    key={path}
                     href={path}
-                    key={path || idx}
-                    className={`block text-sm py-2 hover:text-[#006dff] transition-colors duration-200 ${
-                      isActive(path)
-                        ? "text-[#006dff] font-bold bg-[#00f0ff]/10 border-l-4 border-[#00f0ff] pl-6"
-                        : "pl-8"
+                    onClick={closeMenus}
+                    className={`block rounded-lg px-3 py-2.5 text-sm hover:bg-slate-50 hover:text-blue-700 ${
+                      isActive(path) ? "font-semibold text-blue-700" : "text-slate-700"
                     }`}
-                    onClick={handleServiceClick}
                   >
                     {title}
                   </Link>
@@ -380,97 +755,15 @@ const Navbar = () => {
           </div>
 
           <Link
-            href="/about"
-            className={`block py-2 hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/about")
-                ? "text-[#006dff] font-bold border-l-4 border-[#00f0ff] pl-3"
-                : "pl-4"
-            }`}
-            onClick={handleServiceClick}
-          >
-            About
-          </Link>
-
-          <Link
-            href="/portfolio"
-            className={`block py-2 hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/portfolio")
-                ? "text-[#006dff] font-bold border-l-4 border-[#00f0ff] pl-3"
-                : "pl-4"
-            }`}
-            onClick={handleServiceClick}
-          >
-            Portfolio
-          </Link>
-
-          <Link
-            href="/blog"
-            className={`block py-2 hover:text-[#006dff] transition-colors duration-200 ${
-              isActive("/blog")
-                ? "text-[#006dff] font-bold border-l-4 border-[#00f0ff] pl-3"
-                : "pl-4"
-            }`}
-            onClick={handleServiceClick}
-          >
-            Blog
-          </Link>
-
-          <Link
             href="/contact"
-            className={`w-full mt-4 py-3 px-2 rounded-full text-sm font-semibold flex items-center justify-center gap-1 transition-all duration-300 ${
-              isActive("/contact")
-                ? "bg-gradient-to-r from-[#00f0ff] to-[#00f0ff] text-[#0a0a12] shadow-[0_0_10px_rgba(0,240,255,0.5)]"
-                : "bg-gradient-to-r from-[#0066ff] to-[#00f0ff] hover:from-[#0044ff] hover:to-[#00c0ff] text-white"
-            }`}
-            onClick={handleServiceClick}
+            onClick={closeMenus}
+            className="group mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-blue-700 px-4 py-3 text-base leading-[22.5px] font-semibold text-white transition hover:bg-blue-800"
           >
-            <span className="animate-wave origin-[70%_70%]">👋</span> Contact Us
+            Let’s Talk
+            <FiArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       )}
-
-      <style>{`
-        @keyframes wave {
-          0% { transform: rotate(0deg); }
-          15% { transform: rotate(14deg); }
-          30% { transform: rotate(-8deg); }
-          40% { transform: rotate(14deg); }
-          50% { transform: rotate(-4deg); }
-          60% { transform: rotate(10deg); }
-          100% { transform: rotate(0deg); }
-        }
-        .animate-wave {
-          display: inline-block;
-          animation: wave 2s infinite;
-        }
-        
-        /* Active link animation */
-        .active-link {
-          position: relative;
-        }
-        
-        .active-link::after {
-          content: '';
-          position: absolute;
-          bottom: -4px;
-          left: 0;
-          width: 100%;
-          height: 2px;
-          background: linear-gradient(to right, #00f0ff, #0066ff);
-          animation: underline 0.3s ease-out;
-        }
-        
-        @keyframes underline {
-          from {
-            width: 0;
-          }
-          to {
-            width: 100%;
-          }
-        }
-      `}</style>
     </nav>
   );
-};
-
-export default Navbar;
+}

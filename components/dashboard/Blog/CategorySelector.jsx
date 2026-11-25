@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import { authFetch } from "@/lib/api/authFetch";
 
 export default function CategorySelector({
@@ -65,12 +66,13 @@ export default function CategorySelector({
         setNewCategoryName("");
         setNewCategoryDesc("");
         setShowCreateModal(false);
+        toast.success("Category created.");
       } else {
-        alert(b.error || "Failed to create category");
+        toast.error(b.error || "Failed to create category");
       }
     } catch (err) {
       console.error("Error creating category:", err);
-      alert("Failed to create category");
+      toast.error("Failed to create category");
     } finally {
       setCreating(false);
     }
@@ -92,21 +94,22 @@ export default function CategorySelector({
 
       if (!r.ok) {
         if (r.status === 409 && b.hasAssignedBlogs) {
-          alert(
+          toast.error(
             b.message ||
               "This category has assigned blogs. Remove category from those blogs first.",
           );
           return;
         }
-        alert(b.message || b.error || "Failed to delete category");
+        toast.error(b.message || b.error || "Failed to delete category");
         return;
       }
 
       setCategories((prev) => prev.filter((cat) => cat._id !== categoryId));
       onChange(selectedCategories.filter((id) => id !== categoryId));
+      toast.success("Category deleted.");
     } catch (err) {
       console.error("Error deleting category:", err);
-      alert("Failed to delete category");
+      toast.error("Failed to delete category");
     } finally {
       setDeletingCategoryId("");
     }

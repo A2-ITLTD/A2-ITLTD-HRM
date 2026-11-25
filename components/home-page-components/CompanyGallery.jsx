@@ -1,347 +1,254 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
-import {
-  Eye,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Share2,
-} from "lucide-react";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+const INITIAL_VISIBLE = 12;
+const LOAD_STEP = 8;
+
+const galleryTileSizes = [
+  "lg:col-span-2 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-3",
+  "lg:col-span-2 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-3",
+  "lg:col-span-2 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-2 lg:row-span-3",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-2",
+  "lg:col-span-2 lg:row-span-3",
+];
+
+function getImageTitle(resource) {
+  const title = resource.display_name || resource.public_id?.split("/").pop() || "A2IT team moment";
+  return title.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "");
+}
 
 export default function CompanyGallery() {
-  const [selectedImageIndex, setSelectedImageIndex] = useState(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const sliderRef = useRef(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [uploadedImages, setUploadedImages] = useState([]);
+  const [images, setImages] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const [activeIndex, setActiveIndex] = useState(null);
+  const [previewPosition, setPreviewPosition] = useState(null);
+  const [gridWidth, setGridWidth] = useState(0);
+  const galleryGridRef = useRef(null);
+  const masonryGridRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
-  // Pull admin-managed gallery images (uploaded from the dashboard) so they
-  // appear here alongside the built-in showcase images.
+  useEffect(() => {
+    const grid = masonryGridRef.current;
+    if (!grid || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(([entry]) => setGridWidth(entry.contentRect.width));
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     let active = true;
-    (async () => {
+
+    const loadGallery = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/upload/gallery`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const response = await fetch(`${API_BASE}/api/upload/gallery`);
+        const contentType = response.headers.get("content-type") || "";
+        if (!response.ok || !contentType.includes("application/json")) return;
+
+        const data = await response.json();
         if (!active) return;
-        const mapped = (data.resources || []).map((r, i) => ({
-          id: `uploaded-${r.public_id}`,
-          src: r.secure_url,
-          alt: "A2it Company Gallery",
-          title: "A2it Gallery",
-          description:
-            "A moment from A2IT Ltd — our team, workspace and culture.",
-          category: "Gallery",
-          rowSpan: 1,
-          colSpan: i % 5 === 3 ? 2 : 1,
-        }));
-        setUploadedImages(mapped);
-      } catch (err) {
-        console.error("Failed to load gallery images:", err);
+
+        setImages(
+          (data.resources || []).map((resource) => {
+            const title = getImageTitle(resource);
+            return {
+              id: resource.public_id,
+              src: resource.secure_url,
+              width: resource.width || 4,
+              height: resource.height || 3,
+              title,
+              alt: title,
+              description: resource.context?.custom?.description || "",
+            };
+          }),
+        );
+        setVisibleCount(INITIAL_VISIBLE);
+      } catch (error) {
+        console.error("Failed to load company gallery:", error);
       }
-    })();
+    };
+
+    loadGallery();
     return () => {
       active = false;
     };
   }, []);
 
-  // Check if mobile on mount and resize
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    // Initially set to true for SSR
-    setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', checkMobile);
-    
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+  if (images.length === 0) return null;
 
-  // Auto slide on mobile
-  useEffect(() => {
-    if (!isMobile) return;
-    
-    const interval = setInterval(() => {
-      nextSlide();
-    }, 5000);
-    
-    return () => clearInterval(interval);
-  }, [isMobile, currentSlide]);
+  const visibleImages = images.slice(0, visibleCount);
+  const gridGap = 12;
+  const columnWidth = (gridWidth - gridGap * 3) / 4;
+  const masonryRowHeight = Math.max(48, columnWidth * 0.7);
 
-  // Only the images uploaded from the dashboard Company Gallery are shown here.
-  const companyImages = uploadedImages;
-
-  // Calculate total slides for mobile
-  const totalSlides = companyImages.length;
-
-  // Slider functions
-  const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % totalSlides);
-  }, [totalSlides]);
-
-  const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-  }, [totalSlides]);
-
-  const goToSlide = (slideIndex) => {
-    setCurrentSlide(slideIndex);
-  };
-
-  const openModal = (index) => setSelectedImageIndex(index);
-  const closeModal = () => setSelectedImageIndex(null);
-
-  const nextImage = () => {
-    setSelectedImageIndex((prev) => (prev + 1) % companyImages.length);
-  };
-
-  const prevImage = () => {
-    setSelectedImageIndex((prev) =>
-      prev === 0 ? companyImages.length - 1 : prev - 1
-    );
-  }; 
-
-  const MobileImageCard = ({ image, index }) => (
-    <div
-      className="group relative overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-all duration-300 bg-[#12121a] h-full border border-[#00f0ff]/20 min-w-full"
-    >
-      <div className="relative overflow-hidden h-full">
-        <img
-          src={image.src}
-          alt={image.alt}
-          className="w-full h-56 object-cover transition-all duration-300 group-hover:scale-105 group-hover:brightness-75" 
-        /> 
-
-        {/* Category Badge */}
-        <div className="absolute top-3 left-3 bg-[#00f0ff]/90 text-[#0a0a12] px-2 py-1 rounded-full text-xs font-semibold backdrop-blur-sm">
-          {image.category}
-        </div>
-
-        {/* Overlay Content */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a12]/90 via-[#0a0a12]/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 p-4 flex flex-col justify-end">
-          <h3 className="font-bold text-md text-[#e0e0ff] mb-1 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300">
-            {image.title}
-          </h3>
-          <p className="text-xs text-[#b0b0ff] line-clamp-2 mb-2 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300 delay-75">
-            {image.description}
-          </p>
-          <button
-            onClick={() => openModal(index)}
-            className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:from-[#00c0ff] hover:to-[#0044ff] text-[#0a0a12] px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300 delay-100 w-max"
-          >
-            <Eye className="w-3 h-3" />
-            View Details
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  const DesktopImageCard = ({ image, index }) => {
-    // ✅ প্রথমে চেক করুন image আছে কিনা
-    if (!image) {
-      return (
-        <div className="group relative overflow-hidden rounded-lg shadow-md bg-gray-800 h-full border border-gray-700 min-h-[200px] animate-pulse">
-          <div className="w-full h-full bg-gray-700"></div>
-        </div>
-      );
+  const activatePreview = (index, event) => {
+    setActiveIndex(index);
+    const galleryBounds = galleryGridRef.current?.getBoundingClientRect();
+    const imageBounds = event.currentTarget.getBoundingClientRect();
+    if (galleryBounds && imageBounds) {
+      const previewWidth = Math.min(galleryBounds.width < 640 ? galleryBounds.width * 0.82 : 380, galleryBounds.width - 24);
+      const previewHeight = Math.min(previewWidth * 0.75, galleryBounds.height - 24);
+      const rightSpace = galleryBounds.right - imageBounds.right;
+      const leftSpace = imageBounds.left - galleryBounds.left;
+      const preferRight = imageBounds.left + imageBounds.width / 2 < galleryBounds.left + galleryBounds.width / 2;
+      const placeRight = rightSpace >= previewWidth + 16
+        ? true
+        : leftSpace >= previewWidth + 16
+          ? false
+          : preferRight;
+      const preferredLeft = placeRight
+        ? imageBounds.right - galleryBounds.left + 12
+        : imageBounds.left - galleryBounds.left - previewWidth - 12;
+      const left = Math.max(8, Math.min(preferredLeft, galleryBounds.width - previewWidth - 8));
+      const centeredTop = imageBounds.top - galleryBounds.top + imageBounds.height / 2 - previewHeight / 2;
+      const top = Math.max(8, Math.min(centeredTop, galleryBounds.height - previewHeight - 8));
+      setPreviewPosition({ left, top, width: previewWidth, height: previewHeight });
     }
-
-    return (
-      <div
-        className={`group relative overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-all duration-300 bg-[#12121a] h-full border border-[#00f0ff]/20 ${
-          image.colSpan === 2 ? "md:col-span-2" : ""
-        }`}
-      >
-        <div className="relative overflow-hidden h-full">
-          <img
-            src={image.src}
-            alt={image.alt}
-            className={`w-full ${
-              image.featured ? "h-72" : "h-56"
-            } object-cover transition-all duration-300 group-hover:scale-105 group-hover:brightness-75`}
-          />
-
-          {/* Category Badge */}
-          <div className="absolute top-3 left-3 bg-[#00f0ff]/90 text-[#0a0a12] px-2 py-1 rounded-full text-xs font-semibold backdrop-blur-sm">
-            {image.category}
-          </div>
-
-          {/* Overlay Content */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a12]/90 via-[#0a0a12]/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 p-4 flex flex-col justify-end">
-            <h3 className="font-bold text-md text-[#e0e0ff] mb-1 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300">
-              {image.title}
-            </h3>
-            <p className="text-xs text-[#b0b0ff] line-clamp-2 mb-2 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300 delay-75">
-              {image.description}
-            </p>
-            <button
-              onClick={() => openModal(index)}
-              className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:from-[#00c0ff] hover:to-[#0044ff] text-[#0a0a12] px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1 transform translate-y-3 group-hover:translate-y-0 transition-all duration-300 delay-100 w-max"
-            >
-              <Eye className="w-3 h-3" />
-              View Details
-            </button>
-          </div>
-        </div>
-      </div>
-    );
   };
 
-  // Nothing to show until admins upload images from the dashboard gallery.
-  if (companyImages.length === 0) return null;
+  const clearPreview = () => {
+    setActiveIndex(null);
+    setPreviewPosition(null);
+  };
 
   return (
-    <section className=" bg-white mb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8 md:mb-12 pt-10">
-          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-black mb-2 md:mb-3">
-            Our <span className="text-[#006dff]">Company Gallery</span>
+    <section className="bg-white px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-10 lg:pb-24">
+      <div className="mx-auto max-w-7xl">
+        <header className="mx-auto mb-9 max-w-2xl text-center sm:mb-11">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#2563eb] sm:text-sm">A closer look at A2IT</p>
+          <h2 className="mt-3 text-balance text-3xl font-semibold leading-tight tracking-[-0.04em] text-[#172033] sm:text-4xl lg:text-5xl">
+            Our people, our workspace, our moments.
           </h2>
-          <div className="w-16 md:w-20 h-1 bg-gradient-to-r from-[#00f0ff] to-[#0066ff] mx-auto mb-3 md:mb-4"></div>
-          <p className="text-base md:text-lg text-black max-w-3xl mx-auto px-2">
-            Explore our comprehensive IT services through our company gallery
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+            From team celebrations and shared ideas to the spaces where we work, take a look at everyday life at A2IT.
           </p>
-        </div>
-
-        {/* Desktop Grid Layout - dynamic (uploaded + default images) */}
-        <div className="hidden md:grid grid-cols-3 gap-4 auto-rows-fr">
-          {companyImages.map((image, index) => (
-            <DesktopImageCard key={image.id} image={image} index={index} />
-          ))}
-        </div>
-
-        {/* Mobile Slider */}
-        <div className="md:hidden relative w-full">
-          <div 
-            ref={sliderRef}
-            className="flex transition-transform duration-500 ease-in-out"
-            style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+          <Link
+            href="/contact"
+            className="group mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#2563eb] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] hover:shadow-[0_12px_22px_-8px_rgba(37,99,235,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb]"
           >
-            {companyImages.map((image, index) => (
-              <div key={image.id} className="flex-shrink-0 w-full px-2">
-                <MobileImageCard image={image} index={index} />
-              </div>
-            ))}
-          </div>
+            Talk to our team
+            <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </Link>
+        </header>
 
-          {/* Navigation Buttons */}
-          <button
-            onClick={prevSlide}
-            className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-[#0a0a12] shadow-lg rounded-full w-8 h-8 border flex items-center justify-center z-10"
+        <div
+          className="relative mx-auto w-full max-w-7xl"
+          ref={galleryGridRef}
+          onMouseLeave={clearPreview}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) clearPreview();
+          }}
+        >
+          <div
+            ref={masonryGridRef}
+            className={`grid grid-flow-row-dense grid-cols-2 auto-rows-[120px] gap-3 transition-opacity duration-200 sm:grid-cols-3 sm:auto-rows-[140px] lg:auto-rows-[var(--masonry-row)] lg:grid-cols-4 ${activeIndex === null ? "opacity-100" : "opacity-25"}`}
+            style={{ "--masonry-row": `${masonryRowHeight}px` }}
           >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={nextSlide}
-            className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-[#0a0a12] shadow-lg rounded-full w-8 h-8 border flex items-center justify-center z-10"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-
-          {/* Slide Counter */}
-          <div className="text-center mt-2 text-[#b0b0ff] text-sm">
-            {currentSlide + 1} / {companyImages.length}
-          </div>
-        </div>
-
-      </div>
-
-      {/* Fullscreen Modal with responsive fixes */}
-      {selectedImageIndex !== null && (
-        <div className="fixed inset-0 bg-[#0a0a12]/95 z-50 flex items-center justify-center p-2 md:p-4">
-          {/* Close Button */}
-          <button
-            onClick={closeModal}
-            className="absolute top-3 md:top-4 right-3 md:right-4 bg-[#12121a]/90 hover:bg-[#12121a] text-[#e0e0ff] border border-[#00f0ff]/20 z-10 backdrop-blur-sm p-1.5 md:p-2 rounded-md"
-          >
-            <X className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
-
-          {/* Navigation Arrows - Larger on mobile for touch */}
-          <button
-            onClick={prevImage}
-            className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 bg-[#12121a]/90 hover:bg-[#12121a] text-[#e0e0ff] border border-[#00f0ff]/20 z-10 backdrop-blur-sm p-2 md:p-2 rounded-md w-10 h-10 md:w-auto md:h-auto flex items-center justify-center"
-          >
-            <ChevronLeft className="w-5 h-5 md:w-5 md:h-5" />
-          </button>
-          <button
-            onClick={nextImage}
-            className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 bg-[#12121a]/90 hover:bg-[#12121a] text-[#e0e0ff] border border-[#00f0ff]/20 z-10 backdrop-blur-sm p-2 md:p-2 rounded-md w-10 h-10 md:w-auto md:h-auto flex items-center justify-center"
-          >
-            <ChevronRight className="w-5 h-5 md:w-5 md:h-5" />
-          </button>
-
-          {/* Image Counter */}
-          <div className="absolute top-3 md:top-4 left-3 md:left-4 bg-[#0a0a12]/90 text-[#e0e0ff] px-2 py-1 md:px-3 md:py-1 rounded-full text-xs font-medium backdrop-blur-sm border border-[#00f0ff]/20">
-            {selectedImageIndex + 1} / {companyImages.length}
-          </div>
-
-          {/* Action Buttons - Mobile: bottom, Desktop: bottom center */}
-          <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 flex gap-2 md:gap-3 z-20">
-            <button className="bg-gradient-to-r from-[#00f0ff] to-[#0066ff] hover:from-[#00c0ff] hover:to-[#0044ff] text-[#0a0a12] border border-[#00f0ff] backdrop-blur-sm px-3 py-1.5 md:px-3 md:py-1 rounded-md text-xs flex items-center gap-1 whitespace-nowrap">
-              <Download className="w-3 h-3" />
-              <span className="hidden sm:inline">Download</span>
-              <span className="sm:hidden">DL</span>
-            </button>
-            <button className="bg-[#12121a]/90 hover:bg-[#12121a] text-[#e0e0ff] border border-[#00f0ff]/20 backdrop-blur-sm px-3 py-1.5 md:px-3 md:py-1 rounded-md text-xs flex items-center gap-1 whitespace-nowrap">
-              <Share2 className="w-3 h-3" />
-              <span className="hidden sm:inline">Share</span>
-              <span className="sm:hidden">SH</span>
-            </button>
-          </div>
-
-          {/* Main Image Content */}
-          <div className="relative w-full h-full max-w-6xl max-h-[60vh] md:max-h-[70vh]">
-            <img
-              src={companyImages[selectedImageIndex].src}
-              alt={companyImages[selectedImageIndex].alt}
-              className="w-full h-full object-contain rounded-md"
-            />
-
-            {/* Image Info */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0a0a12]/95 to-transparent p-3 md:p-4 rounded-b-md">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="bg-[#00f0ff] text-[#0a0a12] px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {companyImages[selectedImageIndex].category}
-                </span>
-              </div>
-              <h3 className="text-[#e0e0ff] text-sm md:text-md font-bold mb-0.5 md:mb-1 line-clamp-1">
-                {companyImages[selectedImageIndex].title}
-              </h3>
-              <p className="text-[#b0b0ff] text-xs line-clamp-2 md:line-clamp-3">
-                {companyImages[selectedImageIndex].description}
-              </p>
-            </div>
-          </div>
-
-          {/* Thumbnail Strip - Mobile: smaller and scrollable */}
-          <div className="absolute bottom-20 md:bottom-16 left-1/2 -translate-x-1/2 flex gap-1 max-w-[90vw] md:max-w-full overflow-x-auto px-2 py-1 md:py-1">
-            {companyImages.map((image, index) => (
+            {visibleImages.map((image, index) => (
               <button
                 key={image.id}
-                onClick={() => setSelectedImageIndex(index)}
-                className={`flex-shrink-0 w-10 h-8 md:w-12 md:h-9 rounded-sm overflow-hidden border transition-all ${
-                  index === selectedImageIndex
-                    ? "border-[#00f0ff] scale-110 md:scale-110"
-                    : "border-[#b0b0ff]/30 hover:border-[#00f0ff]/60"
-                }`}
+                type="button"
+                aria-label={`Preview gallery image: ${image.title}`}
+                onMouseEnter={(event) => activatePreview(index, event)}
+                onFocus={(event) => activatePreview(index, event)}
+                onClick={(event) => activatePreview(index, event)}
+                className={`group col-span-1 row-span-2 block min-h-0 w-full overflow-hidden rounded-xl bg-[#f5f7fa] text-left shadow-[0_10px_24px_-18px_rgba(23,32,51,0.35)] outline-none ring-1 ring-slate-200/70 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#2563eb] ${galleryTileSizes[index % galleryTileSizes.length]}`}
               >
                 <img
                   src={image.src}
                   alt={image.alt}
-                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  className="h-full w-full object-cover"
                 />
               </button>
             ))}
           </div>
+
+          <AnimatePresence>
+            {activeIndex !== null && visibleImages[activeIndex] && (
+              <motion.div
+                key={visibleImages[activeIndex].id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22 }}
+                className="pointer-events-none absolute inset-0 z-20"
+              >
+                <motion.figure
+                  initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.96, y: reduceMotion ? 0 : 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
+                  style={previewPosition || undefined}
+                  className="absolute overflow-hidden rounded-xl border-[3px] border-white bg-[#172033] shadow-[0_20px_48px_-20px_rgba(23,32,51,0.45)] sm:rounded-2xl sm:border-4"
+                >
+                  <img
+                    src={visibleImages[activeIndex].src}
+                    alt={visibleImages[activeIndex].alt}
+                    className="h-full w-full object-contain"
+                  />
+                  {visibleImages[activeIndex].description && (
+                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#172033]/90 to-transparent px-3 pb-3 pt-8 text-xs leading-5 text-white sm:px-4 sm:pb-4">
+                      {visibleImages[activeIndex].description}
+                    </figcaption>
+                  )}
+                </motion.figure>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      )}
+
+        {images.length > INITIAL_VISIBLE && (
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <p className="text-sm text-slate-500">
+              Showing {visibleImages.length} of {images.length} images
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {visibleCount > INITIAL_VISIBLE && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPreview();
+                    setVisibleCount(INITIAL_VISIBLE);
+                  }}
+                  className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb]"
+                >
+                  Show less
+                </button>
+              )}
+              {visibleCount < images.length && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((count) =>
+                      Math.min(count + LOAD_STEP, images.length),
+                    )
+                  }
+                  className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[#2563eb] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1d4ed8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb]"
+                >
+                  Load more
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

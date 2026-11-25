@@ -1,5 +1,6 @@
 import About from "@/components/about-page-compoent/About";
 import React from "react";
+import { fetchTrackRecords } from "@/lib/api/trackRecords";
 
 // 🔹 SEO metadata for About Us
 export const metadata = {
@@ -43,10 +44,12 @@ export const metadata = {
   },
 };
 
-export default function Page() {
+export default async function Page() {
+  const trackRecords = await fetchTrackRecords();
+
   return (
     <>
-      <About />
+      <About trackRecords={trackRecords} />
 
       {/* 🔹 Schema Markup for About Us */}
       <script

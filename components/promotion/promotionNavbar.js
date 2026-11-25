@@ -68,7 +68,7 @@ const PromotionNavbar = () => {
               <div className="flex items-center gap-1">
                 <img
                   className='w-8 sm:w-12 md:w-10 lg:w-14 object-contain transition-all duration-300'
-                  src={site.logo || "/images/A2ITLogo.png"}
+                  src={site.logo || "/logo/A2ITLogo.png"}
                   alt={`${site.siteName} Logo`}
                 />
               </div>
