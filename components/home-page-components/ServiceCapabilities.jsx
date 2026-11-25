@@ -5,10 +5,14 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  Bot,
+  Brain,
   Code,
   Database,
+  Headphones,
   Loader2,
   Palette,
+  Search,
   Server,
   Share2,
   ShoppingBag,
@@ -18,6 +22,7 @@ import {
   Tag,
   TrendingUp,
 } from "lucide-react";
+import { sortServiceCategories } from "@/lib/serviceCategories";
 
 const iconByService = {
   amazon: ShoppingCart,
@@ -31,6 +36,18 @@ const iconByService = {
   "social-media": Share2,
   "server-hosting": Server,
   design: Palette,
+  "custom-web-development": Code,
+  "software-development": Code,
+  "edtech-platforms": Code,
+  "wordpress-development": Code,
+  "webflow-development": Code,
+  "ui-ux-design": Palette,
+  "digital-marketing": TrendingUp,
+  "graphic-design": Palette,
+  consultation: Headphones,
+  "ai-integration": Brain,
+  "ai-automation": Bot,
+  seo: Search,
 };
 
 const categoryCopy = {
@@ -38,6 +55,8 @@ const categoryCopy = {
   development: "Software and digital products shaped around your goals.",
   marketing: "Digital growth capabilities to help you reach the right audience.",
   design: "Thoughtful design that makes complex experiences feel simple.",
+  ai: "Practical AI connected to the tools and workflows you already use.",
+  systems: "Connected business systems and dependable hosting for essential operations.",
 };
 
 function formatLabel(value) {
@@ -73,7 +92,9 @@ export default function ServiceCapabilities() {
         if (!active) return;
         if (!serviceData.success) throw new Error(serviceData.message || "Failed to load services");
         setServices(Array.isArray(serviceData.services) ? serviceData.services : []);
-        setCategories(Array.isArray(categoryData.categories) ? categoryData.categories : []);
+        setCategories(
+          sortServiceCategories(Array.isArray(categoryData.categories) ? categoryData.categories : []),
+        );
       })
       .catch((fetchError) => {
         if (active) setError(fetchError.message || "Failed to load services");

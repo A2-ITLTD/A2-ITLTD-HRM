@@ -3,15 +3,23 @@
 import React, { useEffect, useState } from "react";
 import { Edit2, Plus, Trash2 } from "lucide-react";
 import { GROUP_META, SOLUTION_ICONS_BY_KEY, fallbackSolutionItems } from "@/lib/solutions";
+import { Modal } from "@/components/dashboard/ui";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const slugify = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 const emptyForm = {
   groupId: "digital-platforms",
   title: "",
+  key: "",
   description: "",
   icon: "Sparkles",
-  path: "/services/design-development",
+  path: "/contact",
   ctaLabel: "",
   order: 0,
   isActive: true,
@@ -79,6 +87,7 @@ export default function SolutionManager({ token }) {
     setForm({
       groupId: item.groupId || "digital-platforms",
       title: item.title || "",
+      key: item.key || slugify(item.title || ""),
       description: item.description || "",
       icon: item.icon || "Sparkles",
       path: item.path || "",
@@ -153,8 +162,14 @@ export default function SolutionManager({ token }) {
 
       {status && <p className="text-sm text-blue-700">{status}</p>}
 
-      {showForm && (
-        <form onSubmit={save} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2">
+      <Modal
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title={editingId ? "Edit solution" : "Add solution"}
+        description="Update the card shown on the solutions page."
+        className="max-w-2xl"
+      >
+        <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Group</span>
             <select value={form.groupId} onChange={(e) => field("groupId", e.target.value)} className={inputClass}>
@@ -170,7 +185,34 @@ export default function SolutionManager({ token }) {
           </label>
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Title</span>
-            <input required value={form.title} onChange={(e) => field("title", e.target.value)} className={inputClass} />
+            <input
+              required
+              value={form.title}
+              onChange={(e) => {
+                const title = e.target.value;
+                setForm((current) => ({
+                  ...current,
+                  title,
+                  key:
+                    !current.key || current.key === slugify(current.title)
+                      ? slugify(title)
+                      : current.key,
+                }));
+              }}
+              className={inputClass}
+            />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium text-slate-700">Anchor key</span>
+            <input
+              value={form.key}
+              onChange={(e) => field("key", slugify(e.target.value))}
+              className={inputClass}
+              placeholder="auto-from-title"
+            />
+            <span className="mt-1 block text-[11px] text-slate-500">
+              Navbar link: /solutions/#{form.key || "auto-from-title"}
+            </span>
           </label>
           <label className="text-sm">
             <span className="mb-1 block font-medium text-slate-700">Icon</span>
@@ -212,7 +254,7 @@ export default function SolutionManager({ token }) {
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>

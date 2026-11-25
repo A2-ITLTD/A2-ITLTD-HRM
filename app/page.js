@@ -9,6 +9,7 @@ import HowWeWork from "@/components/home-page-components/HowWeWork";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import TechStack from "@/components/home-page-components/TechStack";
 import ServiceCapabilities from "@/components/home-page-components/ServiceCapabilities";
+import PackagesSection from "@/components/home-page-components/PackagesSection";
 import WhoRWe from "@/components/home-page-components/WhoRWe";
 import WhyChooseUs from "@/components/home-page-components/WhyChooseUs";
 import Image from "next/image";
@@ -121,6 +122,7 @@ export default async function Home() {
         <HowWeWork />
         <LaunchCTA />
         <GlobalReach />
+        <PackagesSection />
         <ContactInvitation
           email={s.email}
           phone={s.phone}

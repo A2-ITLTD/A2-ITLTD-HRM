@@ -159,6 +159,7 @@ export default function ServicesPage() {
       >
         <ServiceForm
           service={editing}
+          existingPaths={items.map((item) => item.path)}
           onSaved={() => {
             setShowForm(false);
             setEditing(null);
@@ -208,21 +209,76 @@ export default function ServicesPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+          <>
+            <div className="space-y-3 md:hidden">
+              {filtered.map((service) => (
+                <div
+                  key={service._id}
+                  className="rounded-xl border border-slate-200 p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563eb]">
+                      <ServiceIcon name={service.icon} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-slate-900">{service.title}</p>
+                        <Badge tone={service.isActive ? "green" : "slate"}>
+                          {service.isActive ? "Active" : "Hidden"}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                        {service.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Badge tone="slate">{service.category || "—"}</Badge>
+                    <span className="break-all font-mono text-[11px] text-slate-500">
+                      {service.path}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={service.isActive ? EyeOff : Eye}
+                      aria-label={service.isActive ? "Hide service" : "Show service"}
+                      onClick={() => handleToggleActive(service)}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Pencil}
+                      aria-label={`Edit ${service.title}`}
+                      onClick={() => openEdit(service)}
+                    />
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon={Trash2}
+                      aria-label={`Delete ${service.title}`}
+                      onClick={() => handleDelete(service)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <table className="w-full table-fixed text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                  <th className="pb-3 font-medium">Service</th>
-                  <th className="pb-3 font-medium">Category</th>
-                  <th className="pb-3 font-medium">Path</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 text-right font-medium">Actions</th>
+                  <th className="w-[36%] px-4 pb-3 font-medium">Service</th>
+                  <th className="w-[14%] px-4 pb-3 font-medium">Category</th>
+                  <th className="w-[26%] px-4 pb-3 font-medium">Path</th>
+                  <th className="w-[10%] px-4 pb-3 font-medium">Status</th>
+                  <th className="w-[14%] px-4 pb-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((service) => (
                   <tr key={service._id} className="hover:bg-slate-50">
-                    <td className="py-3.5 pr-4">
+                    <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563eb]">
                           <ServiceIcon name={service.icon} />
@@ -237,18 +293,21 @@ export default function ServicesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 text-slate-600">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
                       {service.category || "—"}
                     </td>
-                    <td className="py-3.5 font-mono text-xs text-slate-500">
+                    <td
+                      className="overflow-hidden truncate whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-500"
+                      title={service.path}
+                    >
                       {service.path}
                     </td>
-                    <td className="py-3.5">
+                    <td className="whitespace-nowrap px-4 py-3.5">
                       <Badge tone={service.isActive ? "green" : "slate"}>
                         {service.isActive ? "Active" : "Hidden"}
                       </Badge>
                     </td>
-                    <td className="py-3.5">
+                    <td className="whitespace-nowrap px-4 py-3.5">
                       <div className="flex justify-end gap-2">
                         <Button
                           variant="secondary"
@@ -278,8 +337,9 @@ export default function ServicesPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
       </Card>
     </div>

@@ -15,6 +15,7 @@ import {
   Users,
   ShoppingCart,
   Image as ImageIcon,
+  Lightbulb,
   TrendingUp,
   Globe,
   LayoutDashboard,
@@ -96,10 +97,39 @@ const DashboardNav = () => {
           href: "/dashboard/services",
         },
         {
+          id: "solutions",
+          label: "Solutions",
+          icon: Lightbulb,
+          href: "/dashboard/solutions",
+        },
+        {
           id: "portfolio",
           label: "Portfolio",
           icon: BriefcaseBusiness,
           href: "/dashboard/portfolio",
+        },
+        {
+          id: "team",
+          label: "Team / Leadership",
+          icon: Users,
+          href: "/dashboard/team",
+        },
+      ],
+    },
+    {
+      label: "Career",
+      items: [
+        {
+          id: "career-jobs",
+          label: "Jobs",
+          icon: BriefcaseBusiness,
+          href: "/dashboard/career",
+        },
+        {
+          id: "career-applications",
+          label: "Applications",
+          icon: FileText,
+          href: "/dashboard/career/applications",
         },
       ],
     },
@@ -107,10 +137,10 @@ const DashboardNav = () => {
       label: "Commerce",
       items: [
         {
-          id: "solutions",
+          id: "packages",
           label: "Packages",
           icon: TrendingUp,
-          href: "/dashboard/solutions",
+          href: "/dashboard/packages",
         },
       ],
     },
@@ -134,6 +164,12 @@ const DashboardNav = () => {
           label: "Website Info",
           icon: Globe,
           href: "/dashboard/website-info",
+        },
+        {
+          id: "page-images",
+          label: "Page Images",
+          icon: ImageIcon,
+          href: "/dashboard/page-images",
         },
 
         {

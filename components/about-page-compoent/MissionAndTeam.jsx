@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import Image from "next/image";
+import PageImage from "@/components/shared/PageImage";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTwitter, FaYoutube } from "react-icons/fa";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 
@@ -67,12 +68,10 @@ const MissionAndTeam = () => {
               Our team in the Dhaka office
             </p>
             <div className="relative aspect-[1.3] overflow-hidden rounded-[1.5rem] border border-white shadow-[0_24px_70px_-34px_rgba(15,23,42,0.35)] sm:aspect-[1.25] sm:rounded-[2rem]">
-              <Image
-                src="/Modern A2IT Team Lounge Portrait.png"
+              <PageImage
+                slot="aboutTeamPortrait"
                 alt="The A2IT team at the company's Dhaka office"
-                fill
-                sizes="(max-width: 1024px) 100vw, 52vw"
-                className="object-cover object-center"
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
             </div>
             {socialLinks.length > 0 && (

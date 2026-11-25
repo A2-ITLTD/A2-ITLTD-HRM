@@ -13,9 +13,9 @@ import { fetchPublicServices } from "@/lib/api/services";
 import { cleanDescription } from "@/lib/servicesFallback";
 import { SOLUTION_COLUMNS, buildSolutionGroups } from "@/lib/solutions";
 import { fetchSolutions } from "@/lib/api/solutions";
+import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
 
 const FALLBACK_SERVICES = [
-  { title: "Design & Development", path: "/services/design-development", icon: "FaLaptopCode" },
   { title: "E-Commerce", path: "/services/e-commerce", icon: "FaCartShopping" },
   { title: "Amazon", path: "/services/amazon", icon: "FaAmazon" },
   { title: "Shopify", path: "/services/shopify", icon: "FaShopify" },
@@ -27,101 +27,15 @@ const FALLBACK_SERVICES = [
   { title: "Social Media", path: "/services/social-media", icon: "FaBullhorn" },
 ];
 
-const EXTRA_MENU_SERVICES = [
-  {
-    menuKey: "custom-web-development",
-    menuGroup: "development",
-    menuOrder: 0,
-    title: "Custom Web Development",
-    path: "/services/design-development",
-    icon: "FaLaptopCode",
-    description: "Custom websites and web applications built around your business needs.",
-  },
-  {
-    menuKey: "software-development",
-    menuGroup: "development",
-    menuOrder: 1,
-    title: "Software Development",
-    path: "/services/design-development",
-    icon: "FaLaptopCode",
-    description: "Purpose-built software designed to support your workflows and growth.",
-  },
-  {
-    menuKey: "edtech-platforms",
-    menuGroup: "development",
-    menuOrder: 2,
-    title: "EdTech Platforms",
-    path: "/contact?service=edtech-platforms",
-    icon: "FaLaptopCode",
-    description: "Digital learning platforms for education providers and growing teams.",
-  },
-  {
-    menuKey: "wordpress-development",
-    menuGroup: "development",
-    title: "WordPress Development",
-    path: "/services/design-development",
-    icon: "FaLaptopCode",
-    description: "Custom WordPress websites, themes, and connected digital experiences.",
-  },
-  {
-    menuKey: "webflow-development",
-    menuGroup: "development",
-    title: "Webflow Development",
-    path: "/services/design-development",
-    icon: "FaLaptopCode",
-    description: "Responsive Webflow websites designed for flexibility and easy publishing.",
-  },
-  {
-    menuKey: "ai-integration",
-    menuGroup: "ai",
-    title: "AI Integration",
-    path: "/contact?service=ai-integration",
-    icon: "FaBrain",
-    description: "Connect AI capabilities with your products, tools, and business workflows.",
-  },
-  {
-    menuKey: "ai-automation",
-    menuGroup: "ai",
-    title: "AI Automation",
-    path: "/contact?service=ai-automation",
-    icon: "FaCog",
-    description: "Use AI to streamline repetitive tasks and make everyday processes more efficient.",
-  },
-  {
-    menuKey: "digital-marketing",
-    menuGroup: "growth",
-    title: "Digital Marketing",
-    path: "/services/seo",
-    icon: "FaChartLine",
-    description: "Grow your reach through search, campaigns, and connected digital channels.",
-  },
-  {
-    menuKey: "consultation",
-    menuGroup: "growth",
-    title: "Consultation",
-    path: "/contact?service=consultation",
-    icon: "FaHeadset",
-    description: "Discuss your goals and get guidance on the right digital approach.",
-  },
-  {
-    menuKey: "graphic-design",
-    menuGroup: "growth",
-    title: "Graphic Design",
-    path: "/services/design-development",
-    icon: "FaPalette",
-    description: "Create clear, consistent visuals for your brand and digital products.",
-  },
-];
-
 const SERVICE_GROUPS = [
   {
     id: "development",
     title: "Web & App Development",
     icon: "FaLaptopCode",
-    matches: ["design-development", "mobile-app", "wordpress", "webflow"],
+    matches: ["mobile-app", "wordpress", "webflow"],
     featuredTitle: "Build digital experiences made for growth.",
     featuredDescription: "From websites to mobile apps, create useful digital products tailored to your business.",
-    featuredPath: "/services/design-development",
+    featuredPath: "/contact?service=custom-web-development",
     featuredLink: "Explore development",
   },
   {
@@ -170,6 +84,7 @@ const CATEGORY_GROUP = {
   development: "development",
   design: "development",
   ecommerce: "commerce",
+  "e-commerce": "commerce",
   commerce: "commerce",
   marketing: "growth",
   growth: "growth",
@@ -178,7 +93,6 @@ const CATEGORY_GROUP = {
 };
 
 const SERVICE_SUMMARIES = {
-  "design-development": "Digital experiences and software built around your business.",
   "mobile-app": "Mobile applications designed for customers and teams.",
   erp: "Connected systems to simplify and scale business operations.",
   "e-commerce": "Online stores and commerce experiences made to convert.",
@@ -223,7 +137,7 @@ export default function Navbar() {
   const isHomePage = pathname === "/";
   const navRef = useRef(null);
   const closeTimer = useRef(null);
-  const [services, setServices] = useState([...FALLBACK_SERVICES, ...EXTRA_MENU_SERVICES]);
+  const [services, setServices] = useState([...FALLBACK_SERVICES]);
   const [openDesktopMenu, setOpenDesktopMenu] = useState(null);
   const [openMobileMenu, setOpenMobileMenu] = useState(null);
   const [selectedServiceGroup, setSelectedServiceGroup] = useState("development");
@@ -240,10 +154,9 @@ export default function Navbar() {
     let active = true;
     fetchPublicServices().then((data) => {
       if (active && data.length > 0) {
-        const combined = [
-          ...data.map(({ title, path, icon, description, category }) => ({ title, path, icon, description, category })),
-          ...EXTRA_MENU_SERVICES,
-        ];
+        const combined = data
+          .filter((service) => service.showInMenu !== false)
+          .map(({ title, path, icon, description, category, order }) => ({ title, path, icon, description, category, order }));
         const seenTitles = new Set();
         setServices(combined.filter((service) => {
           const titleKey = service.title?.trim().toLowerCase();
@@ -260,11 +173,14 @@ export default function Navbar() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchSolutions({ signal: controller.signal })
-      .then((items) => {
+    Promise.all([
+      fetchSolutions({ signal: controller.signal }),
+      fetchSolutionGroups({ signal: controller.signal }),
+    ])
+      .then(([items, groups]) => {
         if (!Array.isArray(items) || items.length === 0) return;
         setSolutionColumns(
-          buildSolutionGroups(items).map((group) => ({
+          buildSolutionGroups(items, groups).map((group) => ({
             title: group.navTitle,
             items: group.items.map((item) => ({
               title: item.title,
@@ -364,7 +280,7 @@ export default function Navbar() {
     });
   };
 
-  const allMenuServices = [...services, ...EXTRA_MENU_SERVICES].filter((service, index, all) => {
+  const allMenuServices = [...services].filter((service, index, all) => {
     const identity = (service.title || service.menuKey || service.path || "").trim().toLowerCase();
     return all.findIndex((candidate) =>
       (candidate.title || candidate.menuKey || candidate.path || "").trim().toLowerCase() === identity,
@@ -374,18 +290,15 @@ export default function Navbar() {
   const groupedServices = SERVICE_GROUPS.map((group, groupIndex) => {
     const groupItems = allMenuServices.filter((service) => {
       const key = getServicePathKey(service.path);
-      const configuredGroup = SERVICE_GROUPS.findIndex((candidate) => candidate.id === service.menuGroup);
       const categoryGroupId = CATEGORY_GROUP[String(service.category || "").trim().toLowerCase()];
       const categoryGroup = categoryGroupId
         ? SERVICE_GROUPS.findIndex((candidate) => candidate.id === categoryGroupId)
         : -1;
-      const groupForService = configuredGroup >= 0
-        ? configuredGroup
-        : categoryGroup >= 0
-          ? categoryGroup
-          : SERVICE_GROUPS.findIndex((candidate) => candidate.matches.some((match) => key.includes(match)));
+      const groupForService = categoryGroup >= 0
+        ? categoryGroup
+        : SERVICE_GROUPS.findIndex((candidate) => candidate.matches.some((match) => key.includes(match)));
       return (groupForService < 0 ? SERVICE_GROUPS.length - 1 : groupForService) === groupIndex;
-    }).sort((a, b) => (a.menuOrder ?? 10) - (b.menuOrder ?? 10));
+    }).sort((a, b) => (a.order ?? a.menuOrder ?? 10) - (b.order ?? b.menuOrder ?? 10));
     const seenServices = new Set();
     return {
       ...group,
@@ -604,7 +517,12 @@ export default function Navbar() {
           onMouseLeave={delayCloseMenu}
           className="public-mega-menu absolute left-1/2 top-full z-50 mt-3 hidden h-[calc(100vh-100px)] min-h-[360px] max-h-[720px] w-[calc(100vw-3rem)] max-w-[1280px] -translate-x-1/2 grid-cols-[3fr_1.15fr] grid-rows-[min-content] overflow-y-scroll overscroll-contain [scrollbar-gutter:stable] rounded-[1.5rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] lg:grid"
         >
-          <div className="grid grid-cols-3">
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(solutionColumns.length, 1)}, minmax(0, 1fr))`,
+            }}
+          >
             {solutionColumns.map((column) => (
               <section key={column.title} className="border-r border-slate-200 last:border-r-0">
                 <h2 className="px-5 pb-3 pt-6 text-[11px] font-medium tracking-[0.08em] text-slate-500 lg:px-6">

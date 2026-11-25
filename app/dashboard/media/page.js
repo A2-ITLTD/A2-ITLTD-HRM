@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Copy,
   ExternalLink,
+  FileText,
   Image as ImageIcon,
   RefreshCw,
   Search,
@@ -35,15 +36,24 @@ const FOLDERS = [
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563eb] focus:ring-2 focus:ring-blue-500/15";
 
-function MediaCard({ resource, onCopy, onDelete }) {
+function MediaCard({ resource, onCopy, onDelete, isDocument = false }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md">
-      <div className="aspect-[16/10] bg-slate-100">
-        <img
-          src={resource.secure_url}
-          alt={resource.public_id}
-          className="h-full w-full object-cover"
-        />
+      <div className="flex aspect-[16/10] items-center justify-center bg-slate-100">
+        {isDocument ? (
+          <div className="flex flex-col items-center gap-2 text-slate-500">
+            <FileText aria-hidden="true" className="h-12 w-12 text-blue-600" />
+            <span className="text-xs font-semibold uppercase tracking-wide">
+              {resource.format || "file"}
+            </span>
+          </div>
+        ) : (
+          <img
+            src={resource.secure_url}
+            alt={resource.public_id}
+            className="h-full w-full object-cover"
+          />
+        )}
       </div>
       <div className="space-y-3 p-4">
         <div>
@@ -70,13 +80,15 @@ function MediaCard({ resource, onCopy, onDelete }) {
           >
             Open
           </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            icon={Trash2}
-            aria-label={`Delete ${resource.public_id}`}
-            onClick={() => onDelete(resource.public_id)}
-          />
+          {!isDocument ? (
+            <Button
+              variant="danger"
+              size="sm"
+              icon={Trash2}
+              aria-label={`Delete ${resource.public_id}`}
+              onClick={() => onDelete(resource.public_id)}
+            />
+          ) : null}
         </div>
       </div>
     </div>
@@ -97,6 +109,7 @@ export default function MediaPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [selectedFolder, setSelectedFolder] = useState("all");
+  const [mediaTab, setMediaTab] = useState("images");
 
   const canAccess = isAdmin || isModerator;
 
@@ -131,7 +144,11 @@ export default function MediaPage() {
   const fetchResources = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE}/api/upload/media/list`, {
+      const endpoint =
+        mediaTab === "documents"
+          ? "/api/upload/documents/list"
+          : "/api/upload/media/list";
+      const response = await fetch(`${API_BASE}${endpoint}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -151,7 +168,8 @@ export default function MediaPage() {
 
   useEffect(() => {
     if (token) fetchResources();
-  }, [token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, mediaTab]);
 
   const handleUpload = async () => {
     if (!selectedFile) return;
@@ -241,7 +259,7 @@ export default function MediaPage() {
       <PageHeader
         breadcrumb={["Dashboard", "System", "Media Config"]}
         title="Media Config"
-        description="Browse, upload and manage Cloudinary images stored under a2it/."
+        description="Browse Cloudinary images and documents stored under a2it/."
         actions={
           <>
             <div className="relative">
@@ -264,6 +282,27 @@ export default function MediaPage() {
         }
       />
 
+      <div className="flex gap-2 border-b border-slate-200 pb-3">
+        {[
+          { id: "images", label: "Images" },
+          { id: "documents", label: "Documents" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMediaTab(tab.id)}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              mediaTab === tab.id
+                ? "bg-[#0066ff] text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {mediaTab === "images" ? (
       <Card
         title="Upload image"
         description="Choose a folder to keep assets organized."
@@ -347,19 +386,24 @@ export default function MediaPage() {
           </div>
         ) : null}
       </Card>
+      ) : null}
 
       {loading ? (
         <Card>
           <p className="py-10 text-center text-sm text-slate-500">
-            Loading images...
+            Loading {mediaTab === "documents" ? "documents" : "images"}...
           </p>
         </Card>
       ) : filteredResources.length === 0 ? (
         <Card>
           <EmptyState
             icon={ImageIcon}
-            title="No media found"
-            description="Upload an image above or try a different search or folder."
+            title={mediaTab === "documents" ? "No documents found" : "No media found"}
+            description={
+              mediaTab === "documents"
+                ? "PDFs and other raw files stored in Cloudinary will appear here."
+                : "Upload an image above or try a different search or folder."
+            }
           />
         </Card>
       ) : searchQuery.trim() ? (
@@ -374,6 +418,7 @@ export default function MediaPage() {
                 resource={resource}
                 onCopy={handleCopy}
                 onDelete={handleDelete}
+                isDocument={mediaTab === "documents"}
               />
             ))}
           </div>
@@ -388,7 +433,7 @@ export default function MediaPage() {
                 title={
                   <span className="capitalize">{folder}</span>
                 }
-                description={`${folderResources.length} image(s)`}
+                description={`${folderResources.length} ${mediaTab === "documents" ? "file(s)" : "image(s)"}`}
                 actions={<Badge tone="slate">a2it/{folder}</Badge>}
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -398,6 +443,7 @@ export default function MediaPage() {
                       resource={resource}
                       onCopy={handleCopy}
                       onDelete={handleDelete}
+                      isDocument={mediaTab === "documents"}
                     />
                   ))}
                 </div>

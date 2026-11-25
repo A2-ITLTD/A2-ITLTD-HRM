@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -11,6 +11,17 @@ import {
   SERVICE_ICON_NAMES,
   DEFAULT_SERVICE_ICON,
 } from "@/lib/serviceIcons";
+import {
+  buildServiceContentDefaults,
+} from "@/lib/serviceContent/serviceDefaults";
+import { getSectionSchema, serviceContentKey } from "@/lib/serviceContent/registry";
+import { mergeContent } from "@/lib/serviceContent/useSectionContent";
+import {
+  fetchSectionContent,
+  saveSectionContent,
+} from "@/lib/api/serviceContent";
+import { fetchTrackRecords } from "@/lib/api/trackRecords";
+import ServiceContentFields from "@/components/dashboard/Services/ServiceContentFields";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -25,6 +36,7 @@ const emptyForm = {
   image: "",
   order: 0,
   isActive: true,
+  showInMenu: true,
 };
 
 const slugify = (value) =>
@@ -35,6 +47,20 @@ const slugify = (value) =>
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 
+const buildUniqueSlug = (title, paths = [], currentPath = "") => {
+  const base = slugify(title) || "service";
+  const taken = new Set(paths.map((path) => String(path || "").trim().toLowerCase()));
+  if (currentPath) taken.delete(String(currentPath).trim().toLowerCase());
+
+  let slug = base;
+  let suffix = 2;
+  while (taken.has(`/services/${slug}`)) {
+    slug = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  return `/services/${slug}`;
+};
+
 const formatCategoryLabel = (value) =>
   String(value || "")
     .trim()
@@ -43,7 +69,7 @@ const formatCategoryLabel = (value) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
-export default function ServiceForm({ service = null, onSaved, onCancel }) {
+export default function ServiceForm({ service = null, onSaved, onCancel, existingPaths = [] }) {
   const router = useRouter();
   const { token, isAdmin } = useAuth();
   const isEditing = Boolean(service);
@@ -62,17 +88,89 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
           image: service.image || "",
           order: service.order ?? 0,
           isActive: service.isActive ?? true,
+          showInMenu: service.showInMenu ?? true,
         }
       : emptyForm,
   );
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [newCategory, setNewCategory] = useState("");
+  const [newCategoryOrder, setNewCategoryOrder] = useState(10);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [contentEdits, setContentEdits] = useState({});
+  const [trackRecords, setTrackRecords] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      isEditing
+        ? fetchSectionContent(
+            serviceContentKey(String(service?.path || "").replace(/^\/services\//, "")),
+          )
+        : Promise.resolve({}),
+      fetchTrackRecords(),
+    ]).then(([stored, records]) => {
+      if (!active) return;
+      setContentEdits(stored || {});
+      setTrackRecords(Array.isArray(records) ? records : []);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isEditing, service?.path]);
 
   const setField = (field, value) =>
     setFormData((current) => ({ ...current, [field]: value }));
+
+  const parsedFeatures = useMemo(
+    () =>
+      String(formData.features || "")
+        .split("\n")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    [formData.features],
+  );
+
+  const contentKey = useMemo(
+    () => serviceContentKey(String(formData.path || "").replace(/^\/services\//, "")),
+    [formData.path],
+  );
+
+  const defaults = useMemo(
+    () =>
+      buildServiceContentDefaults(
+        {
+          title: formData.title,
+          category: formData.category,
+          description: formData.description,
+          features: parsedFeatures,
+          image: formData.image,
+        },
+        trackRecords,
+      ),
+    [formData.title, formData.category, formData.description, parsedFeatures, trackRecords],
+  );
+
+  const content = useMemo(
+    () => mergeContent(defaults, contentEdits),
+    [defaults, contentEdits],
+  );
+
+  const contentSchema = getSectionSchema(contentKey);
+
+  const updateContent = (next) => {
+    setContentEdits((prev) => {
+      const merged = mergeContent(defaults, prev);
+      const changes = {};
+      Object.keys(next || {}).forEach((key) => {
+        if (JSON.stringify(next[key]) !== JSON.stringify(merged[key])) {
+          changes[key] = next[key];
+        }
+      });
+      return { ...prev, ...changes };
+    });
+  };
 
   const fetchCategories = async () => {
     try {
@@ -108,7 +206,7 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name, displayName: formatCategoryLabel(name) }),
+        body: JSON.stringify({ name, displayName: formatCategoryLabel(name), order: Number(newCategoryOrder) || 0 }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -186,6 +284,17 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
       return;
     }
 
+    const currentPath = String(service?.path || "").trim().toLowerCase();
+    const pathTaken = existingPaths.some(
+      (existing) =>
+        String(existing || "").trim().toLowerCase() === path.trim().toLowerCase() &&
+        path.trim().toLowerCase() !== currentPath,
+    );
+    if (pathTaken) {
+      toast.error("That path is already used by another service.");
+      return;
+    }
+
     setSaving(true);
     try {
       const response = await fetch(
@@ -215,6 +324,18 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
         return;
       }
 
+      const slug = String(path).replace(/^\/services\//, "");
+      try {
+        await saveSectionContent(
+          serviceContentKey(slug),
+          mergeContent(defaults, contentEdits),
+          token,
+        );
+      } catch (contentError) {
+        console.error("Error saving page content:", contentError);
+        toast.error("Service saved, but page content could not be saved.");
+      }
+
       toast.success(isEditing ? "Service updated." : "Service created.");
       if (onSaved) onSaved();
       else router.push("/dashboard/services");
@@ -240,9 +361,8 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
               title,
               path:
                 !isEditing &&
-                (!current.path ||
-                  current.path === `/services/${slugify(current.title)}`)
-                  ? `/services/${slugify(title)}`
+                (!current.path || current.path === `/services/${slugify(current.title)}`)
+                  ? buildUniqueSlug(title, existingPaths)
                   : current.path,
             }));
           }}
@@ -257,6 +377,20 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
           placeholder="/services/web-development"
           required
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() =>
+            setField("path", buildUniqueSlug(formData.title, existingPaths, service?.path))
+          }
+        >
+          Generate path from title
+        </Button>
+        <p className="text-xs text-slate-500">
+          Public URL is /services/&lt;slug&gt;. A brand-new page appears after a site rebuild.
+        </p>
       </div>
 
       <Textarea
@@ -294,6 +428,14 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
             value={newCategory}
             onChange={(event) => setNewCategory(event.target.value)}
             placeholder="New category name"
+          />
+          <Input
+            id="service-new-category-order"
+            aria-label="New category order"
+            type="number"
+            value={newCategoryOrder}
+            onChange={(event) => setNewCategoryOrder(event.target.value)}
+            placeholder="Order"
           />
           <Button type="button" variant="secondary" onClick={saveCategory}>
             Add category
@@ -406,6 +548,34 @@ export default function ServiceForm({ service = null, onSaved, onCancel }) {
             Active (show on public site)
           </label>
         </div>
+        <div className="flex items-end pb-2">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={formData.showInMenu}
+              onChange={(event) => setField("showInMenu", event.target.checked)}
+              className="h-4 w-4 accent-[#2563eb]"
+            />
+            Show in Services menu
+          </label>
+        </div>
+      </div>
+
+      <div className="space-y-4 border-t border-slate-200 pt-6">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">Page content</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Saved per service and shown on its public page. Changes to Title,
+            Category and the right-side image above are used as defaults here.
+          </p>
+        </div>
+        {contentSchema ? (
+          <ServiceContentFields
+            fields={contentSchema.fields}
+            content={content}
+            setContent={updateContent}
+          />
+        ) : null}
       </div>
 
       <div className="flex flex-wrap gap-2">

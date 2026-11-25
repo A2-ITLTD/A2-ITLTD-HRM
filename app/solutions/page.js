@@ -1,5 +1,6 @@
 import SolutionsHub from "@/components/solutions/SolutionsHub";
 import { fetchSolutions } from "@/lib/api/solutions";
+import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
 import { getCaseStudies } from "@/lib/caseStudies";
 import { buildSolutionGroups } from "@/lib/solutions";
 
@@ -27,7 +28,11 @@ export const metadata = {
 
 export default async function SolutionsPage() {
   const studies = await getCaseStudies();
-  const groups = buildSolutionGroups(await fetchSolutions());
+  const [solutions, solutionGroups] = await Promise.all([
+    fetchSolutions(),
+    fetchSolutionGroups(),
+  ]);
+  const groups = buildSolutionGroups(solutions, solutionGroups);
 
   const structuredData = {
     "@context": "https://schema.org",

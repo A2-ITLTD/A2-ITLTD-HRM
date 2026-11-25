@@ -3,33 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-
-const leaders = [
-  {
-    name: "Avijit Lasker",
-    title: "Founder",
-    image: "/avijit.png",
-    objectPosition: "center 40%",
-  },
-  {
-    name: "Tanni Rani Saha",
-    title: "CEO",
-    image: "/tanni.png",
-    objectPosition: "center 40%",
-  },
-];
-
-const localTeamPhotos = [
-  { match: "ashik", src: "/ashik.png" },
-  { match: "minhajur", src: "/Minhajur.png" },
-  { match: "indra", src: "/indra.png" },
-  { match: "farha", src: "/farha%20rashid.png" },
-];
-
-function getTeamPhoto(member) {
-  const name = String(member.name || "").toLowerCase();
-  return localTeamPhotos.find(({ match }) => name.includes(match))?.src || member.image;
-}
+import { ChevronDown } from "lucide-react";
+import { fetchLeaders } from "@/lib/api/leaders";
 
 const waveDots = [];
 for (let row = 0; row < 25; row += 1) {
@@ -84,40 +59,36 @@ function ProfileCard({ name, title, image, objectPosition = "center top", index,
   );
 }
 
+function MemberSkeleton() {
+  return (
+    <div className="animate-pulse" aria-hidden="true">
+      <div className="aspect-square bg-white/10" />
+      <div className="mt-4 h-5 w-2/3 rounded bg-white/10" />
+      <div className="mt-2 h-3 w-1/3 rounded bg-white/10" />
+    </div>
+  );
+}
+
 export default function LeadershipSection() {
   const reduceMotion = useReducedMotion();
-  const [teamMembers, setTeamMembers] = useState([]);
+  const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? members : members.slice(0, 5);
+  const featured = visible.slice(0, 2);
+  const rest = visible.slice(2);
 
   useEffect(() => {
     let isMounted = true;
 
-    const loadTeam = async () => {
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/employees`);
-        const json = await response.json();
-        const members = json.success && Array.isArray(json.data) ? json.data : [];
-        const leadershipNames = new Set(leaders.map(({ name }) => name.toLowerCase()));
-        const additionalMembers = members
-          .filter((member) => member.name && !leadershipNames.has(member.name.toLowerCase()))
-          .slice(0, 3)
-          .map((member) => ({
-            id: member._id || member.name,
-            name: member.name,
-            title: member.position || member.designation || member.title || (member.role === "developer" ? "Developer" : member.role === "marketing" ? "Marketing" : "Team member"),
-            image: getTeamPhoto(member),
-          }));
-
-        if (isMounted) setTeamMembers(additionalMembers);
-      } catch (error) {
-        console.error("Failed to load leadership team profiles", error);
-        if (isMounted) setTeamMembers([]);
-      } finally {
+    fetchLeaders()
+      .then((data) => {
+        if (isMounted) setMembers(data);
+      })
+      .finally(() => {
         if (isMounted) setLoading(false);
-      }
-    };
+      });
 
-    loadTeam();
     return () => {
       isMounted = false;
     };
@@ -180,26 +151,58 @@ export default function LeadershipSection() {
 
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto grid max-w-2xl grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12">
-            {leaders.map((leader, index) => (
-              <ProfileCard key={leader.name} {...leader} index={index} reduceMotion={reduceMotion} priority={index === 0} />
-            ))}
+            {loading
+              ? [0, 1].map((item) => <MemberSkeleton key={item} />)
+              : featured.map((member, index) => (
+                  <ProfileCard
+                    key={member._id || member.name}
+                    id={member._id || member.name}
+                    name={member.name}
+                    title={member.title}
+                    image={member.image}
+                    objectPosition={member.objectPosition || "center 40%"}
+                    index={index}
+                    reduceMotion={reduceMotion}
+                    priority={index === 0}
+                  />
+                ))}
           </div>
 
           <div className="mx-auto mt-9 grid max-w-4xl grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12 md:mt-12 md:grid-cols-3">
             {loading
-              ? [0, 1, 2].map((item) => (
-                  <div key={item} className="animate-pulse" aria-hidden="true">
-                    <div className="aspect-square bg-white/10" />
-                    <div className="mt-4 h-5 w-2/3 rounded bg-white/10" />
-                    <div className="mt-2 h-3 w-1/3 rounded bg-white/10" />
-                  </div>
-                ))
-              : teamMembers.map((member, index) => (
-                  <ProfileCard key={member.id} {...member} index={index + 2} reduceMotion={reduceMotion} />
-                ))}
-          </div>
-        </div>
-        </div>
+              ? [0, 1, 2].map((item) => <MemberSkeleton key={item} />)
+              : rest.map((member, index) => (
+                  <ProfileCard
+                    key={member._id || member.name}
+                    id={member._id || member.name}
+                    name={member.name}
+                    title={member.title}
+                    image={member.image}
+                    objectPosition={member.objectPosition || "center 40%"}
+                    index={index + 2}
+                    reduceMotion={reduceMotion}
+                  />
+                 ))}
+           </div>
+
+           {!loading && members.length > 5 ? (
+             <div className="mt-10 flex justify-center">
+               <button
+                 type="button"
+                 onClick={() => setShowAll((current) => !current)}
+                 aria-expanded={showAll}
+                 className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:border-blue-300 hover:bg-white/10"
+               >
+                 {showAll ? "Show less" : "View more members"}
+                 <ChevronDown
+                   aria-hidden="true"
+                   className={`h-4 w-4 transition-transform ${showAll ? "rotate-180" : ""}`}
+                 />
+               </button>
+             </div>
+           ) : null}
+         </div>
+         </div>
       </div>
     </section>
   );

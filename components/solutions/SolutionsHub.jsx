@@ -25,12 +25,9 @@ import {
 } from "lucide-react";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
-import {
-  SOLUTION_FAQS,
-  SOLUTION_ICONS_BY_KEY,
-  buildSolutionGroups,
-  fallbackSolutionItems,
-} from "@/lib/solutions";
+import { SOLUTION_FAQS, buildSolutionGroups } from "@/lib/solutions";
+import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
+import { normalizeCaseStudy } from "@/lib/caseStudies";
 
 const SOLUTION_ICON_MAP = {
   Code2,
@@ -83,19 +80,36 @@ function Eyebrow({ children, light = false }) {
 
 export default function SolutionsHub({ studies = [], initialGroups = [] }) {
   const shouldReduceMotion = useReducedMotion();
+  const [caseStudies, setCaseStudies] = useState(studies);
   const [packages, setPackages] = useState([]);
-  const [groups, setGroups] = useState(
-    initialGroups.length > 0 ? initialGroups : buildSolutionGroups(fallbackSolutionItems()),
-  );
+  const [groups, setGroups] = useState(initialGroups);
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${API}/api/solutions`, { signal: controller.signal })
+    fetch(`${API}/api/portfolio`, { cache: "no-store", signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (Array.isArray(data?.solutions) && data.solutions.length > 0) {
-          setGroups(buildSolutionGroups(data.solutions));
+        const list = data?.portfolios || data?.data;
+        if (Array.isArray(list) && list.length > 0) {
+          setCaseStudies(list.map(normalizeCaseStudy));
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetch(`${API}/api/solutions`, { signal: controller.signal }).then((response) =>
+        response.ok ? response.json() : null,
+      ),
+      fetchSolutionGroups({ signal: controller.signal }),
+    ])
+      .then(([data, solutionGroups]) => {
+        if (Array.isArray(data?.solutions)) {
+          setGroups(buildSolutionGroups(data.solutions, solutionGroups));
         }
       })
       .catch(() => {});
@@ -194,7 +208,7 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
                       </svg>
                       <div className="relative grid gap-6 sm:grid-cols-[auto_1fr_auto] sm:items-center">
                         <span className="solution-icon-float grid h-14 w-14 place-items-center rounded-2xl border border-blue-300/30 bg-blue-500/20 text-2xl text-blue-100">
-                          <SolutionIcon name={SOLUTION_ICONS_BY_KEY[group.items[0].key]} className="h-6 w-6" />
+                          <SolutionIcon name={group.items[0].icon} className="h-6 w-6" />
                         </span>
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-300">Featured solution</p>
@@ -226,7 +240,7 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700 transition-transform duration-300 group-hover:scale-110 group-hover:bg-blue-100">
-                              <SolutionIcon name={SOLUTION_ICONS_BY_KEY[item.key]} className="h-5 w-5" />
+                              <SolutionIcon name={item.icon} className="h-5 w-5" />
                             </span>
                             <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                               {isContact ? "Let’s talk" : "Service"}
@@ -255,7 +269,7 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
         ))}
       </div>
 
-      {studies.length > 0 && (
+      {caseStudies.length > 0 && (
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14 lg:px-10">
           <Reveal>
             <Eyebrow>Proof</Eyebrow>
@@ -263,7 +277,7 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
             <p className="mt-3 text-sm text-slate-600 sm:text-base">Real projects, real outcomes. Have a look at what we’ve delivered.</p>
           </Reveal>
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {studies.map((study, index) => (
+            {caseStudies.slice(0, 3).map((study, index) => (
               <Reveal key={study.id} delay={index * 0.05}>
                 <Link href={`/case-studies/${study.slug}/`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg">
                   <div className="relative h-40 overflow-hidden bg-slate-100">
@@ -306,12 +320,24 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
             <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {packages.slice(0, 3).map((item, index) => (
                 <Reveal key={item._id || item.id || item.name} delay={index * 0.05}>
-                  <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                  <div className={`relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${item.highlight ? "z-10 border-blue-500 shadow-lg ring-2 ring-blue-100 lg:scale-[1.03]" : "border-slate-200 hover:border-blue-200"}`}>
+                    {item.ribbon ? (
+                      <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 overflow-hidden rounded-tr-2xl">
+                        <div className={`absolute right-[-32px] top-[18px] w-[140px] rotate-45 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-white shadow-sm ${item.ribbon === "popular" ? "bg-blue-600" : "bg-emerald-600"}`}>
+                          {item.ribbon === "popular" ? "Most Popular" : "Best Value"}
+                        </div>
+                      </div>
+                    ) : null}
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-semibold">{item.name}</h3>
-                      {item.badge && <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{item.badge}</span>}
+                      <h3 className={`text-lg font-semibold ${item.ribbon ? "pr-14" : ""}`}>{item.name}</h3>
+                      {item.badge && !item.ribbon && <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{item.badge}</span>}
                     </div>
-                    {item.newPrice && <p className="mt-4 text-3xl font-semibold tracking-tight text-blue-700">{item.newPrice}</p>}
+                    {(item.oldPrice || item.newPrice) && (
+                      <div className="mt-4 flex items-baseline gap-3">
+                        {item.oldPrice && <span className="text-base text-slate-400 line-through">{item.oldPrice}</span>}
+                        {item.newPrice && <span className={`font-semibold tracking-tight text-blue-700 ${item.highlight ? "text-4xl" : "text-3xl"}`}>{item.newPrice}</span>}
+                      </div>
+                    )}
                     {item.description && <p className="mt-3 text-sm leading-6 text-slate-600">{item.description}</p>}
                     {Array.isArray(item.features) && item.features.length > 0 && (
                       <ul className="mt-5 flex-1 space-y-2">

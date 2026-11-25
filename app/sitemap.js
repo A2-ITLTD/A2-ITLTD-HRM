@@ -21,7 +21,6 @@ const staticRoutes = [
   { path: "/about", priority: 0.8, changeFrequency: "monthly" },
   { path: "/services", priority: 0.9, changeFrequency: "monthly" },
   { path: "/services/amazon", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/services/design-development", priority: 0.7, changeFrequency: "monthly" },
   { path: "/services/e-bay", priority: 0.7, changeFrequency: "monthly" },
   { path: "/services/e-commerce", priority: 0.7, changeFrequency: "monthly" },
   { path: "/services/erp", priority: 0.7, changeFrequency: "monthly" },

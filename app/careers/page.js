@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Code2, Layers3, Sparkles } from "lucide-react";
-import Image from "next/image";
+import PageImage from "@/components/shared/PageImage";
 import CareersCurrentOpenings from "@/components/CareersCurrentOpenings";
 
 export const metadata = {
@@ -35,13 +35,10 @@ export default function CareersPage() {
     <main className="bg-white text-slate-900">
       <section className="relative isolate overflow-hidden bg-[#172033] text-white">
         <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 hidden w-[58%] lg:block">
-          <Image
-            src="/A2IT%20Office%20Celebration%20with%20Confetti.png"
+          <PageImage
+            slot="careersHero"
             alt=""
-            fill
-            priority
-            sizes="58vw"
-            className="object-cover object-center"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#172033_0%,rgba(23,32,51,0.99)_36%,rgba(23,32,51,0.92)_48%,rgba(23,32,51,0.72)_62%,rgba(23,32,51,0.34)_80%,rgba(23,32,51,0.18)_100%)] lg:block" />
@@ -79,12 +76,10 @@ export default function CareersPage() {
           <div className="relative mx-auto w-full max-w-[560px] lg:hidden">
             <div aria-hidden="true" className="absolute -bottom-4 -right-4 -z-10 h-2/3 w-2/3 rounded-3xl bg-blue-500/20 blur-2xl sm:-bottom-5 sm:-right-5" />
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/15 bg-[#223149] shadow-[0_28px_70px_-34px_rgba(0,0,0,0.65)] sm:rounded-3xl">
-              <Image
-                src="/A2IT%20Office%20Celebration%20with%20Confetti.png"
+              <PageImage
+                slot="careersHero"
                 alt="A2IT teammates celebrating together at the office"
-                fill
-                sizes="(max-width: 1023px) 90vw, 42vw"
-                className="object-cover object-center"
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
             </div>
           </div>
@@ -96,12 +91,10 @@ export default function CareersPage() {
           <div className="relative isolate mx-auto w-full max-w-2xl">
             <div aria-hidden="true" className="absolute -bottom-4 -right-4 z-0 h-2/3 w-2/3 rounded-3xl bg-blue-50 sm:-bottom-5 sm:-right-5" />
             <div className="relative z-10 aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 shadow-[0_24px_60px_-32px_rgba(23,32,51,0.4)] sm:rounded-3xl">
-              <Image
-                src="/for%20career.jpg"
+              <PageImage
+                slot="careersSharedProgress"
                 alt="A2IT team members together at the office"
-                fill
-                sizes="(max-width: 1024px) 90vw, 48vw"
-                className="object-cover object-center"
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
             </div>
           </div>

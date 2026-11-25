@@ -6,7 +6,7 @@ import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import LeadershipSection from "./LeadershipSection";
 import EngineeringPractices from "./EngineeringPractices";
 import CompanyGallery from "@/components/home-page-components/CompanyGallery";
-import Image from "next/image";
+import PageImage from "@/components/shared/PageImage";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
@@ -25,13 +25,11 @@ const About = ({ trackRecords }) => {
     <div className="bg-white text-black">
       {/* Hero Section */}
       <section className="relative isolate flex min-h-[min(700px,calc(100svh-4rem))] items-center overflow-hidden bg-[#07111f] text-white sm:min-h-[min(740px,calc(100svh-5rem))] lg:min-h-[min(780px,calc(100svh-5rem))]">
-        <Image
-          src="/assets/AboutImg/teamBg.jpg"
+        <PageImage
+          slot="aboutHero"
           alt="A team sharing ideas and collaborating in their workplace"
-          fill
-          priority
-          sizes="100vw"
-          className="-z-20 object-cover object-[62%_center]"
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+          objectPosition="62% center"
         />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#07111f_0%,rgba(7,17,31,0.98)_29%,rgba(7,17,31,0.88)_48%,rgba(7,17,31,0.5)_72%,rgba(7,17,31,0.22)_100%)]" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(7,17,31,0.55),transparent_45%,rgba(7,17,31,0.12))]" />

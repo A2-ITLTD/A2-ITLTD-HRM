@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
+import { sortServiceCategories } from "@/lib/serviceCategories";
 
 const serviceHref = (path) => `${String(path || "/services").replace(/\/$/, "")}/`;
 const ITEMS_PER_LOAD = 6;
@@ -22,7 +23,10 @@ export default function ServicesHub({ services = [], categories = [] }) {
   }, [selectedCategory, searchQuery]);
 
   const visibleCategories = useMemo(
-    () => categories.filter((category) => services.some((service) => service.categoryKey === category.name)),
+    () =>
+      sortServiceCategories(categories).filter((category) =>
+        services.some((service) => service.categoryKey === category.name),
+      ),
     [categories, services],
   );
 

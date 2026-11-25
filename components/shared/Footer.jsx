@@ -94,7 +94,7 @@ const Footer = () => {
     {
       title: "Services",
       links: [
-        ["Web & App Development", "/services/design-development"],
+        ["Web & App Development", "/contact?service=custom-web-development"],
         ["eCommerce", "/services/e-commerce"],
         ["Mobile Apps", "/services/mobile-app"],
         ["AI & Automation", "/contact?service=ai-automation"],
@@ -105,7 +105,7 @@ const Footer = () => {
     {
       title: "Solutions",
       links: [
-        ["Web Platforms", "/services/design-development"],
+        ["Web Platforms", "/contact?service=custom-web-development"],
         ["Commerce & Marketplaces", "/services/e-commerce"],
         ["Business Systems", "/services/erp"],
         ["Cloud & Hosting", "/services/server-hosting"],

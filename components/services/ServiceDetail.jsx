@@ -6,13 +6,12 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Plus } from "lucide-react";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
-import { SERVICE_CONTENT_DEFAULTS, serviceContentKey } from "@/lib/serviceContent/registry";
+import { serviceContentKey } from "@/lib/serviceContent/registry";
 import { useSectionContent } from "@/lib/serviceContent/useSectionContent";
 import {
-  getDisplayValue,
-  getLabel,
-  recordsFor,
-} from "@/lib/api/trackRecords";
+  buildServiceContentDefaults,
+  SHARED_CTA,
+} from "@/lib/serviceContent/serviceDefaults";
 import { useTrackRecords } from "@/lib/trackRecords/useTrackRecords";
 
 const serviceHref = (path) => `${String(path || "/services").replace(/\/$/, "")}/`;
@@ -46,38 +45,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
   const trackRecords = useTrackRecords();
 
   const defaults = useMemo(
-    () => ({
-      ...SERVICE_CONTENT_DEFAULTS,
-      eyebrow: service.category || "What we do",
-      heroTitle: service.title,
-      heroDesc: service.description,
-      overviewHeading: `About ${service.title}`,
-      overviewBody: service.description,
-      featuresHeading: "What you get",
-      features: service.features.map((feature) => ({ title: feature, desc: "" })),
-      processHeading: "How we work",
-      steps: [
-        { title: "Discover", desc: "We learn about your goals, audience, and constraints before proposing anything." },
-        { title: "Plan", desc: "We agree a clear scope, roadmap, and success measures with you." },
-        { title: "Build", desc: "We design and develop in short cycles with regular check-ins." },
-        { title: "Launch & improve", desc: "We ship, measure the results, and keep improving what matters." },
-      ],
-      statsHeading: "Why A2IT",
-      stats: recordsFor(trackRecords, "services").map((record) => ({
-        value: getDisplayValue(record),
-        label: getLabel(record, "services"),
-      })),
-      faqHeading: "Frequently asked questions",
-      faqs: [
-        { q: `What does ${service.title} include?`, a: service.description },
-        { q: "How long does it take?", a: "Timelines depend on scope. We’ll agree a clear schedule after an initial conversation." },
-        { q: "Can you work with our existing team?", a: "Yes — we can support your team or take ownership end to end, whichever fits better." },
-      ],
-      relatedHeading: "More services",
-      ctaTitle: `Ready to get started with ${service.title}?`,
-      ctaDesc: "Tell us about your project and we’ll show you the right way forward.",
-      ctaButton: "Talk to our team",
-    }),
+    () => buildServiceContentDefaults(service, trackRecords),
     [service, trackRecords],
   );
 
@@ -88,12 +56,6 @@ export default function ServiceDetail({ service, slug, related = [] }) {
       .split(/[\n,]/)
       .map((item) => item.trim())
       .filter(Boolean);
-
-  const techGroups = list(content.techStack).reduce((groups, item) => {
-    const key = String(item.category || "Technologies").trim() || "Technologies";
-    (groups[key] ||= []).push(String(item.name || "").trim());
-    return groups;
-  }, {});
 
   return (
     <main className="min-h-screen bg-[#f5f7fa] text-[#172033]">
@@ -116,7 +78,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
             <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">{content.heroDesc}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="/contact" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700">
-                {content.ctaButton} <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                {SHARED_CTA.ctaButton} <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </a>
               <Link href="/portfolio" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/10">
                 See our work <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -207,7 +169,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
         </div>
       </section>
 
-      {content.techStackVisible && Object.keys(techGroups).length > 0 && (
+      {content.techStackVisible && list(content.techStack).length > 0 && (
         <section className="border-y border-slate-200 bg-white py-12 sm:py-14">
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
             <Reveal>
@@ -215,19 +177,12 @@ export default function ServiceDetail({ service, slug, related = [] }) {
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{content.techStackHeading}</h2>
               {content.techStackIntro && <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{content.techStackIntro}</p>}
             </Reveal>
-            <div className="mt-7 space-y-6">
-              {Object.entries(techGroups).map(([category, items], index) => (
-                <Reveal key={category} delay={index * 0.05}>
-                  <div>
-                    <p className="text-sm font-semibold text-[#172033]">{category}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {items.map((item, itemIndex) => (
-                        <span key={`${item}-${itemIndex}`} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+            <div className="mt-7 flex flex-wrap gap-2">
+              {list(content.techStack).map((item, index) => (
+                <Reveal key={`${item.name}-${index}`} delay={Math.min(index, 6) * 0.05}>
+                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700">
+                    {item.name}
+                  </span>
                 </Reveal>
               ))}
             </div>
@@ -245,9 +200,24 @@ export default function ServiceDetail({ service, slug, related = [] }) {
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {list(content.packages).map((item, index) => (
               <Reveal key={`${item.name}-${index}`} delay={index * 0.05}>
-                <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
-                  <h3 className="text-lg font-semibold">{item.name}</h3>
-                  {item.price && <p className="mt-3 text-3xl font-semibold tracking-tight text-blue-700">{item.price}</p>}
+                <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                  {item.badge ? (
+                    <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 overflow-hidden rounded-tr-2xl">
+                      <div
+                        className={`absolute right-[-32px] top-[18px] w-[140px] rotate-45 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-white shadow-sm ${
+                          item.badge === "popular" ? "bg-blue-600" : "bg-emerald-600"
+                        }`}
+                      >
+                        {item.badge === "popular" ? "Most Popular" : "Best Value"}
+                      </div>
+                    </div>
+                  ) : null}
+                  <h3 className={`text-lg font-semibold ${item.badge ? "pr-14" : ""}`}>{item.name}</h3>
+                  {item.price && (
+                    <p className="mt-3 text-3xl font-semibold tracking-tight text-blue-700">
+                      {item.currency || ""}{item.price}
+                    </p>
+                  )}
                   {item.description && <p className="mt-3 text-sm leading-6 text-slate-600">{item.description}</p>}
                   {splitList(item.features).length > 0 && (
                     <ul className="mt-5 flex-1 space-y-2">
@@ -466,7 +436,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
         </section>
       )}
 
-      <LaunchCTA label="Let’s talk" title={content.ctaTitle} description={content.ctaDesc} buttonText={content.ctaButton} compact />
+      <LaunchCTA label="Let’s talk" title={SHARED_CTA.ctaTitle} description={SHARED_CTA.ctaDesc} buttonText={SHARED_CTA.ctaButton} compact />
     </main>
   );
 }

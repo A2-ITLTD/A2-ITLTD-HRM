@@ -23,7 +23,7 @@ export async function generateStaticParams() {
   if (params.length > 0) return params;
 
   const fallbackParams = toParams(FALLBACK_SERVICES);
-  return fallbackParams.length > 0 ? fallbackParams : [{ slug: "design-development" }];
+  return fallbackParams.length > 0 ? fallbackParams : [{ slug: "e-commerce" }];
 }
 
 export async function generateMetadata({ params }) {

@@ -1,23 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Paperclip } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight, CheckCircle2, Paperclip } from "lucide-react";
 import Link from "next/link";
+import { fetchJobs } from "@/lib/api/jobs";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://a2it-dashboard-backend.vercel.app";
 
-const roles = [
-  "Training & Development Assistant",
-  "Business Development Analyst – Night Shift",
-];
-
 export default function CareerApplicationForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const initialRole = searchParams.get("role") || "";
+  const initialJobId = searchParams.get("jobId") || "";
+  const [jobs, setJobs] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [submittedFile, setSubmittedFile] = useState("");
+  const [success, setSuccess] = useState(false);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState("");
+
+  useEffect(() => {
+    fetchJobs().then((data) => setJobs(data));
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -35,7 +39,8 @@ export default function CareerApplicationForm() {
       if (!response.ok || !result.success) {
         throw new Error(result.message || "We couldn’t submit your application. Please try again.");
       }
-      router.push("/thank-you");
+      setSubmittedFile(selectedFile?.name || "your CV");
+      setSuccess(true);
     } catch (error) {
       setFeedback(error.message || "Something went wrong. Please try again.");
     } finally {
@@ -89,10 +94,15 @@ export default function CareerApplicationForm() {
             </label>
             <label className="block text-sm font-medium text-[#172033]">
               Position <span className="text-blue-600">*</span>
-              <select required name="position" defaultValue={roles.includes(initialRole) ? initialRole : ""} className={`${inputClass} appearance-none`}>
+              <select required name="position" defaultValue={initialRole} className={`${inputClass} appearance-none`}>
                 <option value="" disabled>Select a position</option>
-                {roles.map((role) => <option key={role} value={role}>{role}</option>)}
+                {initialRole && !jobs.some((job) => job.title === initialRole) ? (
+                  <option value={initialRole}>{initialRole}</option>
+                ) : null}
+                {jobs.map((job) => <option key={job._id || job.slug} value={job.title}>{job.title}</option>)}
               </select>
+              <input type="hidden" name="jobId" value={initialJobId} />
+              <input type="hidden" name="jobSlug" value={initialJobId} />
             </label>
             <label className="block text-sm font-medium text-[#172033]">
               Location <span className="font-normal text-slate-400">(optional)</span>
@@ -106,8 +116,12 @@ export default function CareerApplicationForm() {
               Attach your CV <span className="text-blue-600">*</span>
               <span className="relative mt-2 flex min-h-14 items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-sm text-slate-600 transition hover:border-blue-400 hover:bg-blue-50/40">
                 <Paperclip aria-hidden="true" className="h-4 w-4 text-blue-600" />
-                <span>Choose a PDF or Word document (max 5 MB)</span>
-                <input required type="file" name="resume" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="absolute inset-0 cursor-pointer opacity-0" />
+                <span>
+                  {selectedFile
+                    ? `${selectedFile.name} · ${(selectedFile.size / 1024 / 1024).toFixed(2)} MB`
+                    : "Choose a PDF or Word document (max 5 MB)"}
+                </span>
+                <input required type="file" name="resume" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} className="absolute inset-0 cursor-pointer opacity-0" />
               </span>
             </label>
             <label className="block text-sm font-medium text-[#172033] sm:col-span-2">
@@ -128,6 +142,30 @@ export default function CareerApplicationForm() {
           </button>
         </form>
       </div>
+
+      {success ? (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#101827]/75 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl">
+            <CheckCircle2 aria-hidden="true" className="mx-auto h-12 w-12 text-emerald-500" />
+            <h2 className="mt-4 text-2xl font-semibold text-[#172033]">
+              Application submitted
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              We received your application and this CV:
+            </p>
+            <p className="mt-4 break-all rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800">
+              {submittedFile}
+            </p>
+            <Link
+              href="/thank-you"
+              className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              Continue
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
