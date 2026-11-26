@@ -89,7 +89,7 @@ export default async function Home() {
     <>
       <div className="relative">
         <Banner />
-        <div aria-hidden="true" className="h-[18vh] min-h-28" />
+        <div aria-hidden="true" className="hidden h-[12vh] min-h-20 lg:block" />
         <div id="home-content">
           <StatsSection />
         </div>

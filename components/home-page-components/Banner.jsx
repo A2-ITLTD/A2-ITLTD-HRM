@@ -23,7 +23,7 @@ export default function Banner() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section className="sticky top-0 z-0 relative isolate overflow-hidden bg-[#07111f] text-white">
+    <section className="relative z-0 isolate overflow-hidden bg-[#07111f] text-white lg:sticky lg:top-0">
       <div className="pointer-events-none absolute inset-0 -z-20 overflow-hidden bg-[radial-gradient(ellipse_at_76%_45%,rgba(37,99,235,0.18),transparent_42%),linear-gradient(115deg,#07111f_0%,#0b1830_58%,#101b38_100%)]" />
       <motion.div
         aria-hidden="true"
@@ -82,7 +82,7 @@ export default function Banner() {
       </svg>
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(7,17,31,0.28)_0%,transparent_48%,rgba(7,17,31,0.12)_100%)]" />
 
-      <div className="mx-auto grid min-h-[740px] max-w-7xl items-center gap-12 px-5 pb-24 pt-32 sm:px-8 lg:min-h-[800px] lg:grid-cols-[1fr_0.95fr] lg:gap-8 lg:px-10 lg:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-24 sm:gap-12 sm:px-8 sm:pb-20 sm:pt-28 lg:min-h-[800px] lg:grid-cols-[1fr_0.95fr] lg:gap-8 lg:px-10 lg:py-28">
         <motion.div
           initial="hidden"
           animate="visible"
@@ -93,34 +93,34 @@ export default function Banner() {
           <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-blue-200 sm:text-sm">
             Technology that moves business forward
           </p>
-          <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-6xl lg:text-[4rem]">
+          <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-5xl lg:text-[4rem]">
             Build what’s next
             <span className="mt-2 block bg-gradient-to-r from-cyan-300 via-blue-300 to-indigo-300 bg-clip-text pb-2 text-transparent">
               for your business.
             </span>
           </h1>
-          <p className="mt-7 max-w-xl text-pretty text-lg leading-8 text-slate-300 sm:text-xl">
+          <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-slate-300 sm:mt-7 sm:text-lg sm:leading-8">
             From digital products and eCommerce to growth-focused technology,
             A2IT brings the people and expertise to turn ambitious ideas into
             real-world results.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row">
             <Link
               href="/contact"
-              className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-blue-600 px-7 text-base font-semibold text-white shadow-xl shadow-blue-950/40 transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+              className="group inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-blue-600 px-6 text-base font-semibold text-white shadow-xl shadow-blue-950/40 transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 sm:w-auto sm:px-7"
             >
               Let’s talk about your project
               <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
               href="/portfolio"
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-7 text-base font-semibold text-white transition hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-6 text-base font-semibold text-white transition hover:border-white/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 sm:w-auto sm:px-7"
             >
               Explore our work
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
-          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/15 pt-6 text-slate-300 sm:gap-x-5">
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/15 pt-5 text-slate-300 sm:mt-10 sm:gap-x-5 sm:pt-6">
             {[
               "Business Solutions",
               "Software Development",
@@ -143,7 +143,7 @@ export default function Banner() {
           initial={{ opacity: 0, x: shouldReduceMotion ? 0 : 18, scale: shouldReduceMotion ? 1 : 0.98 }}
           animate={{ opacity: 1, x: 0, scale: 1 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.12, ease: "easeOut" }}
-          className="relative mx-auto w-full max-w-[570px]"
+          className="relative mx-auto w-full max-w-[320px] sm:max-w-[440px] lg:max-w-[570px]"
         >
           <DigitalGlobe />
         </motion.div>

@@ -118,8 +118,8 @@ export default function ServiceCapabilities() {
           </p>
         </motion.header>
 
-        <div className="mt-8 flex justify-center overflow-x-auto pb-2 sm:mt-10">
-          <div className="inline-flex min-w-max items-center gap-1 rounded-2xl border border-blue-100 bg-white p-1.5 shadow-sm">
+        <div className="mt-8 flex justify-center sm:mt-10">
+          <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-blue-100 bg-white p-1.5 shadow-sm">
             {categoryButtons.map((category) => (
               <button
                 key={category.id}
@@ -128,7 +128,7 @@ export default function ServiceCapabilities() {
                   setActiveCategory(category.id);
                   setVisibleCount(6);
                 }}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors duration-200 sm:px-4 sm:text-sm ${
                   activeCategory === category.id
                     ? "bg-blue-600 text-white shadow-sm"
                     : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"

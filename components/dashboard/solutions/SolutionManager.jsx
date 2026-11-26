@@ -133,7 +133,7 @@ export default function SolutionManager({ token }) {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Solutions</h2>
+          <h2 className="text-xl font-bold text-slate-900">Solution cards</h2>
           <p className="text-sm text-slate-600">Add and manage the solutions shown on the public solutions page.</p>
         </div>
         <div className="flex gap-2">
