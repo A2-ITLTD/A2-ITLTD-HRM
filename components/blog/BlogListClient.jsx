@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Code2, Lightbulb, Search, ShoppingCart, Target } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
+import Loading from "@/components/shared/Loading";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const BLOGS_PER_PAGE = 9;
@@ -472,20 +473,7 @@ export default function BlogListClient() {
             <p className="text-sm text-slate-500">Fresh thinking from the A2IT team</p>
           </div>
 
-          {loading && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading articles">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <div className="aspect-[16/10] animate-pulse bg-slate-200" />
-                  <div className="space-y-3 p-5">
-                    <div className="h-3 w-1/3 animate-pulse rounded bg-slate-200" />
-                    <div className="h-5 w-4/5 animate-pulse rounded bg-slate-200" />
-                    <div className="h-12 animate-pulse rounded bg-slate-100" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {loading && <Loading label="Loading articles…" />}
 
           {error && !loading && (
             <div role="alert" className="rounded-2xl border border-red-200 bg-white p-8 text-center">

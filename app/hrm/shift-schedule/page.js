@@ -1,5 +1,7 @@
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import React, { useState, useEffect, useMemo } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import {
@@ -657,9 +659,7 @@ function EmployeeView() {
 
   if (loading) {
     return (
-      <div className="space-y-4 max-w-lg">
-        <Skeleton className="h-48 w-full rounded-xl" />
-      </div>
+      <Loading label="Loading shift schedule…" />
     );
   }
 

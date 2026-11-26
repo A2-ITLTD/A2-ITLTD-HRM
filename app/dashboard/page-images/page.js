@@ -30,6 +30,11 @@ const FIELDS = [
     label: "About left-side team image",
     hint: "Shown beside our mission. A near-square image works best.",
   },
+  {
+    key: "homeWhoWeAreImage",
+    label: "Home — Who we are image",
+    hint: "Single image shown on the left of the 'Who we are' section. Landscape works best.",
+  },
 ];
 
 const emptyForm = FIELDS.reduce(
@@ -105,7 +110,7 @@ export default function PageImagesPage() {
       <PageHeader
         breadcrumb={["Dashboard", "Site", "Page Images"]}
         title="Page Images"
-        description="Replace the banner and section images used on the Careers and About pages."
+        description="Replace banner and section images used on the Home, Careers and About pages."
       />
 
       {loading ? (

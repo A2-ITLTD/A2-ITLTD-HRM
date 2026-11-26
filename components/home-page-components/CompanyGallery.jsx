@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
+import Loading from "@/components/shared/Loading";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 const INITIAL_VISIBLE = 12;
@@ -32,6 +33,7 @@ function getImageTitle(resource) {
 
 export default function CompanyGallery() {
   const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [activeIndex, setActiveIndex] = useState(null);
   const [previewPosition, setPreviewPosition] = useState(null);
@@ -77,6 +79,8 @@ export default function CompanyGallery() {
         setVisibleCount(INITIAL_VISIBLE);
       } catch (error) {
         console.error("Failed to load company gallery:", error);
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
@@ -86,6 +90,7 @@ export default function CompanyGallery() {
     };
   }, []);
 
+  if (loading) return <Loading label="Loading gallery…" compact />;
   if (images.length === 0) return null;
 
   const visibleImages = images.slice(0, visibleCount);

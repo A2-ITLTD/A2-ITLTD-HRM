@@ -264,15 +264,15 @@ export default function ServicesPage() {
                 </div>
               ))}
             </div>
-            <div className="hidden md:block">
-              <table className="w-full table-fixed text-left text-sm">
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full min-w-[900px] table-fixed text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                  <th className="w-[36%] px-4 pb-3 font-medium">Service</th>
-                  <th className="w-[14%] px-4 pb-3 font-medium">Category</th>
+                  <th className="w-[30%] px-4 pb-3 font-medium">Service</th>
+                  <th className="w-[12%] px-4 pb-3 font-medium">Category</th>
                   <th className="w-[26%] px-4 pb-3 font-medium">Path</th>
-                  <th className="w-[10%] px-4 pb-3 font-medium">Status</th>
-                  <th className="w-[14%] px-4 pb-3 text-right font-medium">Actions</th>
+                  <th className="w-[14%] px-4 pb-3 font-medium">Status</th>
+                  <th className="w-[18%] px-4 pb-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

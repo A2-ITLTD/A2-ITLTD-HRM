@@ -310,7 +310,4 @@ select option {
     transition: none;
   }
 
-  .route-skeleton .animate-pulse {
-    animation: none;
-  }
 }

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowRight, Check, Copy, Image as ImageIcon, Plus, Share2 } from "lucide-react";
 import { FaFacebookF, FaWhatsapp } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
+import Loading from "@/components/shared/Loading";
 
 
 
@@ -190,8 +191,8 @@ export default function BlogDetailClient({ slug }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-cyan-500 border-t-transparent"></div>
+      <div className="min-h-screen bg-gray-50">
+        <Loading label="Loading article…" fullScreen />
       </div>
     );
   }

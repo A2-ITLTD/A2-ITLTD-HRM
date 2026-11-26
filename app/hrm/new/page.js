@@ -1,5 +1,7 @@
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1010,19 +1012,8 @@ export default function AttendancePage() {
   // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (loading && !userRole) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="relative w-20 h-20 mx-auto mb-4">
-            <div className="absolute inset-0 rounded-2xl bg-[#113F67] opacity-10 animate-ping" />
-            <div className="w-20 h-20 bg-[#113F67] rounded-2xl flex items-center justify-center shadow-lg">
-              <Clock size={34} className="text-white" />
-            </div>
-          </div>
-          <p className="text-sm font-semibold text-gray-600">
-            Loading Attendanceâ€¦
-          </p>
-          <p className="text-xs text-gray-400 mt-1">Please wait</p>
-        </div>
+      <div className="min-h-screen bg-slate-50">
+        <Loading label="Loading…" fullScreen />
       </div>
     );
   }

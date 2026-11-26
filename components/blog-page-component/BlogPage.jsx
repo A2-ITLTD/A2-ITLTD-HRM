@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import Loading from "@/components/shared/Loading";
 import {
   motion,
   useScroll,
@@ -583,6 +584,8 @@ const BlogPage = () => {
             </div>
           </div>
         </div>
+
+        {isLoading && <Loading label="Loading articles…" />}
 
         {/* Posts Grid */}
         {!isLoading && displayedPosts.length > 0 && (

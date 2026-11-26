@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import CareerApplicationForm from "@/components/CareerApplicationForm";
+import Loading from "@/components/shared/Loading";
 
 export const metadata = {
   title: "Apply to A2IT | Careers",
@@ -8,7 +9,7 @@ export const metadata = {
 
 export default function CareerApplyPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#f5f7fa]" />}>
+    <Suspense fallback={<Loading label="Loading application form…" fullScreen />}>
       <CareerApplicationForm />
     </Suspense>
   );

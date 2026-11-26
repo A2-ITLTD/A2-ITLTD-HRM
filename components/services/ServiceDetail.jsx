@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Plus } from "lucide-react";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
+import AnimatedNumber from "@/components/shared/AnimatedNumber";
 import { ServiceIcon } from "@/lib/serviceIcons";
 import { serviceContentKey } from "@/lib/serviceContent/registry";
 import { useSectionContent } from "@/lib/serviceContent/useSectionContent";
@@ -140,7 +141,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
                 {list(content.features).slice(0, 5).map((feature, index) => (
                   <li key={`${feature.title}-${index}`} className="flex items-start gap-2.5 text-sm text-slate-600">
                     <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-blue-600" />
-                    <span><span className="font-medium text-[#172033]">{feature.title}</span>{feature.desc ? ` — ${feature.desc}` : ""}</span>
+                    <span className="font-medium text-[#172033]">{feature.title}</span>
                   </li>
                 ))}
               </ul>
@@ -340,7 +341,9 @@ export default function ServiceDetail({ service, slug, related = [] }) {
               {list(content.stats).map((stat, index) => (
                 <Reveal key={`${stat.label}-${index}`} delay={index * 0.05}>
                   <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-5 backdrop-blur-sm transition hover:border-blue-300/40 hover:bg-white/[0.09]">
-                    <p className="text-3xl font-semibold tracking-tight text-blue-200">{stat.value}</p>
+                    <p className="text-3xl font-semibold tracking-tight text-blue-200">
+                      <AnimatedNumber value={stat.value} duration={1.8} />
+                    </p>
                     <p className="mt-2 text-sm text-slate-200">{stat.label}</p>
                   </div>
                 </Reveal>

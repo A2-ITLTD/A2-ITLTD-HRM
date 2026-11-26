@@ -11,6 +11,7 @@ import {
   Moon,
 } from "lucide-react";
 import { fetchJobBySlug } from "@/lib/api/jobs";
+import Loading from "@/components/shared/Loading";
 
 export default function CareerJobDetail({ slug }) {
   const [job, setJob] = useState(null);
@@ -32,8 +33,8 @@ export default function CareerJobDetail({ slug }) {
 
   if (loading) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center bg-[#f5f7fa] text-sm text-slate-500">
-        Loading position…
+      <main className="min-h-[60vh] bg-[#f5f7fa]">
+        <Loading label="Loading position…" fullScreen />
       </main>
     );
   }

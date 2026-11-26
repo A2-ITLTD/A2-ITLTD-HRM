@@ -27,6 +27,7 @@ import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { ServiceIcon } from "@/lib/serviceIcons";
 import { SOLUTION_FAQS, buildSolutionGroups } from "@/lib/solutions";
 import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
+import { cachedJson } from "@/lib/api/cachedFetch";
 import { normalizeCaseStudy } from "@/lib/caseStudies";
 
 const SOLUTION_ICON_MAP = {
@@ -86,45 +87,49 @@ export default function SolutionsHub({ studies = [], initialGroups = [] }) {
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API}/api/portfolio`, { cache: "no-store", signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
+    let active = true;
+    cachedJson(`${API}/api/portfolio`)
       .then((data) => {
         const list = data?.portfolios || data?.data;
-        if (Array.isArray(list) && list.length > 0) {
+        if (active && Array.isArray(list) && list.length > 0) {
           setCaseStudies(list.map(normalizeCaseStudy));
         }
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     Promise.all([
-      fetch(`${API}/api/solutions`, { signal: controller.signal }).then((response) =>
-        response.ok ? response.json() : null,
-      ),
-      fetchSolutionGroups({ signal: controller.signal }),
+      cachedJson(`${API}/api/solutions`),
+      fetchSolutionGroups(),
     ])
       .then(([data, solutionGroups]) => {
-        if (Array.isArray(data?.solutions)) {
+        if (active && Array.isArray(data?.solutions)) {
           setGroups(buildSolutionGroups(data.solutions, solutionGroups));
         }
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API}/api/promotional-packages`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
+    let active = true;
+    cachedJson(`${API}/api/promotional-packages`)
       .then((data) => {
-        if (data?.packages) setPackages(data.packages.filter((item) => item.isActive !== false));
+        if (active && data?.packages) {
+          setPackages(data.packages.filter((item) => item.isActive !== false));
+        }
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

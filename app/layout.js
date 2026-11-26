@@ -1,6 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import RouteTransitionHandler from "../components/shared/RouteTransitionHandler";
 import RouteAwareChrome from "@/components/shared/RouteAwareChrome";
 import { AuthProvider } from "@/context/AuthContext";
 import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
@@ -78,7 +77,6 @@ export default async function RootLayout({ children }) {
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <RouteTransitionHandler />
         <AuthProvider>
           <SiteSettingsProvider initial={settings}>
             <RouteAwareChrome>{children}</RouteAwareChrome>

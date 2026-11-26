@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import PageImage from "@/components/shared/PageImage";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
@@ -32,34 +32,12 @@ export default function WhoRWe() {
           transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: "easeOut" }}
           className="relative"
         >
-          <div className="relative mx-auto aspect-[5/4] w-full max-w-[580px]">
-            <div className="absolute left-0 top-0 h-[72%] w-[77%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
-              <Image
-                src="/images/project (6).jpeg"
-                alt="Online retail website design and product experience"
-                fill
-                sizes="(max-width: 1024px) 70vw, 34vw"
-                className="object-cover object-top"
-              />
-            </div>
-            <div className="absolute right-0 top-[14%] h-[43%] w-[48%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
-              <Image
-                src="/images/project (4).jpeg"
-                alt="Electric bike online store project preview"
-                fill
-                sizes="(max-width: 1024px) 45vw, 22vw"
-                className="object-cover object-top"
-              />
-            </div>
-            <div className="absolute bottom-0 left-[13%] h-[39%] w-[55%] overflow-hidden rounded-2xl border-4 border-white bg-slate-100 shadow-xl sm:rounded-3xl">
-              <Image
-                src="/images/project (9).jpeg"
-                alt="Fashion eCommerce storefront project preview"
-                fill
-                sizes="(max-width: 1024px) 50vw, 26vw"
-                className="object-cover object-top"
-              />
-            </div>
+          <div className="relative mx-auto aspect-[5/4] w-full max-w-[580px] overflow-hidden rounded-3xl border-4 border-white bg-slate-100 shadow-xl">
+            <PageImage
+              slot="homeWhoWeAreImage"
+              alt="A2IT work preview"
+              className="h-full w-full object-cover object-top"
+            />
           </div>
         </motion.div>
 

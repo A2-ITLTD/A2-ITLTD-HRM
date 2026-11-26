@@ -1,5 +1,7 @@
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import {
@@ -3259,11 +3261,7 @@ function EmployeeView() {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Skeleton key={i} className="h-48 rounded-xl" />
-        ))}
-      </div>
+      <Loading label="Loading payroll…" />
     );
   }
 

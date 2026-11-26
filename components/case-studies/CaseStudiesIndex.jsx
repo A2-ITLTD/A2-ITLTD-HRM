@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { fetchCaseStudies } from "@/lib/caseStudies";
+import { fetchCaseStudiesCached } from "@/lib/caseStudies";
+import Loading from "@/components/shared/Loading";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, CalendarDays, Layers3, Search, X, Zap } from "lucide-react";
@@ -25,7 +26,7 @@ export default function CaseStudiesIndex() {
   useEffect(() => {
     let active = true;
 
-    fetchCaseStudies("no-store")
+    fetchCaseStudiesCached()
       .then((list) => {
         if (active) setStudies(list);
       })
@@ -307,9 +308,7 @@ export default function CaseStudiesIndex() {
           </div>
 
           {loading ? (
-            <p className="py-14 text-center text-sm text-slate-500">
-              Loading case studies…
-            </p>
+            <Loading label="Loading case studies…" />
           ) : filtered.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
               <h3 className="text-xl font-semibold">No case studies found</h3>

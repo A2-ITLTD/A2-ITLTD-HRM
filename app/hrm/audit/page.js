@@ -1,5 +1,7 @@
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1143,12 +1145,8 @@ export default function page() {
   // Loading state
   if (loading && !userRole) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-20 h-20 border-4 border-indigo-200 border-t-[#113F67] rounded-full animate-spin mb-4 mx-auto"></div>
-          <p className="text-gray-600 font-medium">Loading audit logs...</p>
-          <p className="text-gray-400 text-sm mt-2">Please wait a moment</p>
-        </div>
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50">
+        <Loading label="Loading audit logs…" fullScreen />
       </div>
     );
   }

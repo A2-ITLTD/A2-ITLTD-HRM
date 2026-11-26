@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import { Bell, X, User, Clock, CheckCircle, Utensils } from "lucide-react";
 import Sidebar from "@/components/hrm/sidebar";
 import Link from "next/link";
+import Loading from "@/components/shared/Loading";
 
 const nowMonth = () => {
   const n = new Date();
@@ -419,8 +420,8 @@ export default function ClientLayout({ children }) {
 
   if (isLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="h-screen bg-gray-50">
+        <Loading label="Loading HRM…" fullScreen />
       </div>
     );
   }

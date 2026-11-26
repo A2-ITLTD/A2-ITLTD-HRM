@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { slugify } from "@/lib/slugify";
+import { cachedJson } from "@/lib/api/cachedFetch";
 
 const FALLBACK_IMAGES = [
   "/AppleBD Premium E-Commerce Showcase.png",
@@ -21,12 +22,9 @@ export default function FeaturedWork() {
 
     const loadFeatured = async () => {
       try {
-        const response = await fetch(
+        const data = await cachedJson(
           `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/featured`,
         );
-        if (!response.ok) return;
-
-        const data = await response.json();
         if (!active || !Array.isArray(data.projects) || !data.projects.length) {
           return;
         }

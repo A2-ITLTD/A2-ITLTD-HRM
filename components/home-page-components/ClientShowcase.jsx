@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import Loading from "@/components/shared/Loading";
 
 export default function ClientShowcase() {
   const [logos, setLogos] = useState([]);
+  const [loading, setLoading] = useState(true);
   const firstRow = logos.filter((_, index) => index % 2 === 0);
   const secondRow = logos.filter((_, index) => index % 2 === 1);
   const rows = secondRow.length ? [firstRow, secondRow] : [firstRow];
@@ -22,7 +24,10 @@ export default function ClientShowcase() {
             .filter((logo) => logo.src),
         );
       })
-      .catch((error) => console.error("Error fetching client logos:", error));
+      .catch((error) => console.error("Error fetching client logos:", error))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
@@ -44,7 +49,9 @@ export default function ClientShowcase() {
           </p>
         </div>
 
-        {logos.length > 0 && (
+        {loading && <Loading label="Loading clients…" compact />}
+
+        {!loading && logos.length > 0 && (
           <div className="mx-auto mt-10 max-w-7xl space-y-0 sm:mt-12">
             {rows.map((row, rowIndex) => (
               <div

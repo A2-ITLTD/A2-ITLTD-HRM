@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { FiSearch } from "react-icons/fi";
+import Loading from "@/components/shared/Loading";
 
 const ClientSideMap = ({ position, setPosition, officeAddress }) => {
   const [isClient, setIsClient] = useState(false);
@@ -90,8 +91,8 @@ const ClientSideMap = ({ position, setPosition, officeAddress }) => {
 
   if (!isClient) {
     return (
-      <div className="h-96 w-full bg-[#0e0e15] flex items-center justify-center rounded-lg">
-        <p className="text-[#b0b0ff]">Loading map...</p>
+      <div className="h-96 w-full bg-[#0e0e15] rounded-lg">
+        <Loading label="Loading map…" fullScreen />
       </div>
     );
   }

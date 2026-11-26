@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import DashboardShell from "./components/DashboardShell";
+import Loading from "@/components/shared/Loading";
 
 export default function ProtectedLayout({ children }) {
   const { token, loading } = useAuth();
@@ -17,11 +18,8 @@ export default function ProtectedLayout({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-slate-200 border-t-[#2563eb] rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600">Loading...</p>
-        </div>
+      <div className="min-h-screen bg-white">
+        <Loading label="Loading dashboard…" fullScreen />
       </div>
     );
   }

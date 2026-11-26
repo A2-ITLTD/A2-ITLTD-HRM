@@ -1,5 +1,7 @@
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -429,11 +431,8 @@ export default function TaskPage() {
   // ---------- loading ----------
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-[#113F67] mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Loading tasks…</p>
-        </div>
+      <div className="min-h-screen bg-gray-50">
+        <Loading label="Loading tasks…" fullScreen />
       </div>
     );
   }

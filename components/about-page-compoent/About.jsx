@@ -7,6 +7,7 @@ import LeadershipSection from "./LeadershipSection";
 import EngineeringPractices from "./EngineeringPractices";
 import CompanyGallery from "@/components/home-page-components/CompanyGallery";
 import PageImage from "@/components/shared/PageImage";
+import AnimatedNumber from "@/components/shared/AnimatedNumber";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
@@ -76,7 +77,9 @@ const About = ({ trackRecords }) => {
         <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] sm:grid-cols-2 lg:grid-cols-4">
           {records.map((record, index) => (
             <div key={record.key} className={`px-5 py-6 text-center sm:px-7 sm:py-7 ${index > 0 ? "border-t border-slate-200 sm:border-t-0 lg:border-l lg:border-t-0" : ""} ${index >= 2 ? "sm:border-t sm:border-slate-200 lg:border-t-0" : ""} ${index % 2 === 1 ? "sm:border-l sm:border-slate-200" : ""}`}>
-              <p className="text-3xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-4xl">{getDisplayValue(record)}</p>
+              <p className="text-3xl font-semibold tracking-[-0.04em] text-[#0b1728] sm:text-4xl">
+                <AnimatedNumber value={getDisplayValue(record)} />
+              </p>
               <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base">{getLabel(record, "about")}</p>
             </div>
           ))}

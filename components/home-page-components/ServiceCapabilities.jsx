@@ -3,52 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Bot,
-  Brain,
-  Code,
-  Database,
-  Headphones,
-  Loader2,
-  Palette,
-  Search,
-  Server,
-  Share2,
-  ShoppingBag,
-  ShoppingCart,
-  Smartphone,
-  Store,
-  Tag,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { sortServiceCategories } from "@/lib/serviceCategories";
-
-const iconByService = {
-  amazon: ShoppingCart,
-  shopify: Store,
-  "design-development": Code,
-  "e-bay": Tag,
-  "mobile-app": Smartphone,
-  "e-commerce": ShoppingBag,
-  erp: Database,
-  seo: TrendingUp,
-  "social-media": Share2,
-  "server-hosting": Server,
-  design: Palette,
-  "custom-web-development": Code,
-  "software-development": Code,
-  "edtech-platforms": Code,
-  "wordpress-development": Code,
-  "webflow-development": Code,
-  "ui-ux-design": Palette,
-  "digital-marketing": TrendingUp,
-  "graphic-design": Palette,
-  consultation: Headphones,
-  "ai-integration": Brain,
-  "ai-automation": Bot,
-  seo: Search,
-};
 
 const categoryCopy = {
   ecommerce: "Commerce solutions for the way your customers shop and buy.",
@@ -233,15 +189,6 @@ export default function ServiceCapabilities() {
           {!loading && !error && visibleServices.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2">
               {visibleServices.map((service, index) => {
-                const pathKey = (service.path || "")
-                  .replace(/^\/services\//, "")
-                  .replace(/^\//, "")
-                  .toLowerCase();
-                const titleKey = String(service.title || "")
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, "-")
-                  .replace(/^-+|-+$/g, "");
-                const Icon = iconByService[pathKey] || iconByService[titleKey] || Code;
                 return (
                   <motion.div
                     key={service._id || service.title}
@@ -255,13 +202,6 @@ export default function ServiceCapabilities() {
                       href={service.path || "/services"}
                       className="flex min-h-[132px] h-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:p-4"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                        {service.image ? (
-                          <img src={service.image} alt="" className="h-full w-full rounded-lg object-cover" />
-                        ) : (
-                          <Icon aria-hidden="true" className="h-5 w-5" />
-                        )}
-                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span className="text-sm font-semibold leading-5 text-slate-950 sm:text-base">

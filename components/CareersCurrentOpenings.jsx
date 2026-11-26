@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin, Moon } from "lucide-react";
 import { fetchJobs } from "@/lib/api/jobs";
+import Loading from "@/components/shared/Loading";
 
 export default function CareersCurrentOpenings() {
   const [jobs, setJobs] = useState([]);
@@ -25,10 +26,8 @@ export default function CareersCurrentOpenings() {
 
   if (loading) {
     return (
-      <div className="mx-auto mt-9 max-w-2xl">
-        <p className="rounded-2xl bg-white px-6 py-8 text-center text-sm text-slate-500 shadow-sm">
-          Loading open positions…
-        </p>
+      <div className="mx-auto mt-9 max-w-2xl rounded-2xl bg-white shadow-sm">
+        <Loading label="Loading open positions…" />
       </div>
     );
   }

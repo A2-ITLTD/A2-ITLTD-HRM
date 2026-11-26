@@ -1,4 +1,6 @@
 "use client";
+
+import Loading from "@/components/shared/Loading";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -2197,15 +2199,8 @@ export default function AttendancePage() {
 
   if (loading && !userRole)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="w-20 h-20 bg-[#113F67] rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <Clock size={34} className="text-white" />
-          </div>
-          <p className="text-sm font-semibold text-gray-600">
-            Loading Attendance...
-          </p>
-        </div>
+      <div className="min-h-screen bg-slate-50">
+        <Loading label="Loading attendance…" fullScreen />
       </div>
     );
 

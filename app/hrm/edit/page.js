@@ -1,6 +1,8 @@
 ﻿// app/admin/users/edit/page.js
 "use client";
 
+import Loading from "@/components/shared/Loading";
+
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -623,11 +625,8 @@ const handleSubmit = async (e) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin mx-auto text-purple-600" />
-          <p className="mt-4 text-gray-600">Loading user data...</p>
-        </div>
+      <div className="min-h-screen">
+        <Loading label="Loading user data…" fullScreen />
       </div>
     );
   }

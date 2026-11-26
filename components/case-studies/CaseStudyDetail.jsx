@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchCaseStudies } from "@/lib/caseStudies";
+import { fetchCaseStudiesCached } from "@/lib/caseStudies";
+import Loading from "@/components/shared/Loading";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -83,7 +84,7 @@ export default function CaseStudyDetail({ slug }) {
 
     const loadStudy = async () => {
       try {
-        const studies = await fetchCaseStudies("no-store");
+        const studies = await fetchCaseStudiesCached();
         if (!active) return;
         setStudy(studies.find((item) => item.slug === slug) || null);
         setRelated(studies.filter((item) => item.slug !== slug).slice(0, 3));
@@ -103,8 +104,8 @@ export default function CaseStudyDetail({ slug }) {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f5f7fa] px-5 text-center text-slate-500">
-        <p className="text-sm">Loading case study…</p>
+      <main className="min-h-screen bg-[#f5f7fa] px-5">
+        <Loading label="Loading case study…" fullScreen />
       </main>
     );
   }

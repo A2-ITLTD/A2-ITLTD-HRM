@@ -2,12 +2,13 @@
 import React, { useState, useEffect } from "react";
 import { Filter } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { GoArrowUpRight } from "react-icons/go";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import { slugify } from "@/lib/slugify";
 import PortfolioImpact from "./PortfolioImpact";
 import PortfolioProcess from "./PortfolioProcess";
+import Loading from "@/components/shared/Loading";
+import { cachedJson } from "@/lib/api/cachedFetch";
 
 // Inject Cloudinary delivery transformations so images render crisp on
 // retina/HD screens instead of being scaled-up (which looks blurry).
@@ -19,6 +20,25 @@ const cldImage = (url, transform) => {
   return url.replace("/upload/", `/upload/${transform}/`);
 };
 
+function LaptopMock({ src, className = "" }) {
+  return (
+    <div className={`absolute ${className}`}>
+      <div className="relative overflow-hidden rounded-t-2xl border border-white/20 bg-[#0b1830] p-2 shadow-2xl shadow-black/50">
+        <span className="absolute left-1/2 top-1 z-10 h-1 w-1 -translate-x-1/2 rounded-full bg-white/40" />
+        {src ? (
+          <img src={src} alt="" className="aspect-[16/10] w-full rounded-lg object-cover" />
+        ) : (
+          <div className="aspect-[16/10] w-full rounded-lg bg-slate-700/60" />
+        )}
+      </div>
+      <div className="relative mx-auto h-3 w-[104%] -translate-x-[2%] rounded-b-xl bg-gradient-to-b from-slate-200 via-slate-300 to-slate-500 shadow-lg shadow-black/40">
+        <span className="absolute left-1/2 top-0 h-1 w-16 -translate-x-1/2 rounded-b-md bg-slate-500/70" />
+      </div>
+      <div className="relative mx-auto -mt-1 h-3 w-[56%] rounded-full bg-black/60 blur-lg" />
+    </div>
+  );
+}
+
 const Portfolio = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const [hoveredProject, setHoveredProject] = useState(null);
@@ -26,6 +46,13 @@ const Portfolio = () => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const laptopProjects = projects.slice(0, 3);
+  const laptopPositions = [
+    "left-[21%] top-[33%] z-30 w-[58%]",
+    "left-[-12%] top-[40%] z-10 w-[48%]",
+    "right-[-12%] top-[40%] z-20 w-[48%]",
+  ];
 
   const ITEMS_PER_LOAD = 4;
 
@@ -37,15 +64,9 @@ const Portfolio = () => {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
+        const data = await cachedJson(
           `${process.env.NEXT_PUBLIC_API_URL}/api/portfolio`,
         );
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data?.message || "Failed to load portfolio projects");
-        }
-
         setProjects(data.portfolios || []);
       } catch (fetchError) {
         setError(fetchError.message || "Failed to load portfolio projects");
@@ -106,14 +127,18 @@ const Portfolio = () => {
     <div className="bg-white text-[#172033]">
       <section className="relative isolate overflow-hidden bg-[#07111f] text-white">
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-[62%] lg:block">
-          <div className="absolute right-[5%] top-[8%] z-20 h-[82%] w-[61%] overflow-hidden rounded-2xl border border-white/25 bg-slate-800 shadow-2xl shadow-black/40">
-            <Image src="/images/project (6).jpeg" alt="" fill sizes="34vw" className="object-cover object-top" />
-          </div>
-          <div className="absolute left-[4%] top-[28%] z-10 h-[40%] w-[38%] overflow-hidden rounded-xl border border-white/25 bg-slate-800 shadow-xl shadow-black/40">
-            <Image src="/images/project (4).jpeg" alt="" fill sizes="22vw" className="object-cover object-top" />
-          </div>
-          <div className="absolute left-[28%] top-[50%] z-10 h-[31%] w-[38%] overflow-hidden rounded-xl border border-white/25 bg-slate-800 shadow-xl shadow-black/40">
-            <Image src="/images/project (9).jpeg" alt="" fill sizes="24vw" className="object-cover object-top" />
+          <div className="relative mx-auto h-full w-full max-w-[620px]">
+            <div className="absolute left-1/2 top-1/2 h-64 w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/25 blur-3xl" />
+            <div className="absolute inset-x-[-12%] top-[80%] h-[20%] bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-transparent">
+              <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/30 to-transparent" />
+            </div>
+            {laptopProjects.map((project, index) => (
+              <LaptopMock
+                key={project?._id || index}
+                src={project?.image}
+                className={laptopPositions[index]}
+              />
+            ))}
           </div>
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] hidden bg-[linear-gradient(90deg,#07111f_0%,rgba(7,17,31,0.98)_34%,rgba(7,17,31,0.78)_44%,rgba(7,17,31,0.42)_54%,rgba(7,17,31,0.12)_66%,transparent_80%)] lg:block" />
@@ -155,11 +180,7 @@ const Portfolio = () => {
             </p>
           </div>
 
-          {loading && (
-            <div className="text-center py-10 text-slate-600">
-              Loading projects from the database...
-            </div>
-          )}
+          {loading && <Loading label="Loading projects…" compact />}
 
           {!loading && error && (
             <div className="text-center py-10 text-red-500">{error}</div>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { fetchLeaders } from "@/lib/api/leaders";
+import Loading from "@/components/shared/Loading";
 
 const waveDots = [];
 for (let row = 0; row < 25; row += 1) {
@@ -56,16 +57,6 @@ function ProfileCard({ name, title, image, objectPosition = "center top", index,
         <p className="mt-1 text-xs font-medium text-blue-300 sm:text-sm">{title}</p>
       </div>
     </motion.article>
-  );
-}
-
-function MemberSkeleton() {
-  return (
-    <div className="animate-pulse" aria-hidden="true">
-      <div className="aspect-square bg-white/10" />
-      <div className="mt-4 h-5 w-2/3 rounded bg-white/10" />
-      <div className="mt-2 h-3 w-1/3 rounded bg-white/10" />
-    </div>
   );
 }
 
@@ -152,7 +143,7 @@ export default function LeadershipSection() {
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto grid max-w-2xl grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12">
             {loading
-              ? [0, 1].map((item) => <MemberSkeleton key={item} />)
+              ? <div className="col-span-full"><Loading label="Loading team…" compact /></div>
               : featured.map((member, index) => (
                   <ProfileCard
                     key={member._id || member.name}
@@ -170,7 +161,7 @@ export default function LeadershipSection() {
 
           <div className="mx-auto mt-9 grid max-w-4xl grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12 md:mt-12 md:grid-cols-3">
             {loading
-              ? [0, 1, 2].map((item) => <MemberSkeleton key={item} />)
+              ? null
               : rest.map((member, index) => (
                   <ProfileCard
                     key={member._id || member.name}
