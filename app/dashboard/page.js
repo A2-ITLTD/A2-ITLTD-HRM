@@ -14,58 +14,111 @@ import { Button, Card, EmptyState, PageHeader } from "@/components/dashboard/ui"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
+const EMPTY_COUNTS = {
+  blogs: null,
+  services: null,
+  portfolio: null,
+  packages: null,
+  users: null,
+};
+
+const display = (value) => (value === null ? "—" : String(value));
+
 export default function Dashboard() {
   const { user, token } = useAuth();
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [packageHighlights, setPackageHighlights] = useState([]);
 
   useEffect(() => {
-    const loadDashboardPackages = async () => {
-      try {
-        const response = await fetch(
-          `${API_BASE}/api/promotional-packages/admin/all`,
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-        const data = await response.json();
+    let active = true;
 
-        setPackageHighlights((data.packages || []).slice(0, 3));
-      } catch (error) {
-        console.error("Failed to load dashboard packages:", error);
-      }
+    const read = async (path) => {
+      const response = await fetch(`${API_BASE}${path}`);
+      if (!response.ok) throw new Error(`Failed to load ${path}`);
+      return response.json();
     };
 
-    if (token) loadDashboardPackages();
-  }, [token]);
+    Promise.all([
+      read("/api/blog"),
+      read("/api/services"),
+      read("/api/portfolio"),
+      read("/api/promotional-packages"),
+    ])
+      .then(([blogs, services, portfolio, packages]) => {
+        if (!active) return;
+        setCounts((current) => ({
+          ...current,
+          blogs: blogs.pagination?.total ?? blogs.blogs?.length ?? 0,
+          services: services.count ?? services.services?.length ?? 0,
+          portfolio: portfolio.count ?? portfolio.portfolios?.length ?? 0,
+          packages: packages.count ?? packages.packages?.length ?? 0,
+        }));
+        setPackageHighlights((packages.packages || []).slice(0, 3));
+      })
+      .catch((error) => {
+        console.error("Failed to load dashboard counts:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!token || user?.role !== "admin") return;
+    let active = true;
+
+    fetch(`${API_BASE}/api/users`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (active && data) {
+          setCounts((current) => ({
+            ...current,
+            users: data.count ?? data.users?.length ?? 0,
+          }));
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load user count:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, user?.role]);
 
   const stats = [
     {
       label: "Total Blogs",
-      value: "0",
+      value: display(counts.blogs),
       icon: FileText,
-      href: "/dashboard/blogs",
+      href: "/dashboard/blog",
     },
     {
       label: "Total Services",
-      value: "11",
+      value: display(counts.services),
       icon: ShoppingCart,
       href: "/dashboard/services",
     },
     {
       label: "Portfolio Items",
-      value: "0",
+      value: display(counts.portfolio),
       icon: ImageIcon,
       href: "/dashboard/portfolio",
     },
     {
       label: "Promotional Packages",
-      value: String(packageHighlights.length),
+      value: display(counts.packages),
       icon: ShoppingCart,
-      href: "/dashboard/solutions",
+      href: "/dashboard/packages",
     },
     ...(user?.role === "admin"
       ? [
           {
             label: "Total Users",
-            value: "0",
+            value: display(counts.users),
             icon: Users,
             href: "/dashboard/users",
           },
@@ -118,7 +171,7 @@ export default function Dashboard() {
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Button
-            href="/dashboard/blogs?action=create"
+            href="/dashboard/blog?action=create"
             variant="secondary"
             icon={FileText}
           >
@@ -138,8 +191,8 @@ export default function Dashboard() {
           >
             Add project
           </Button>
-          <Button href="/dashboard/employees" variant="secondary" icon={Users}>
-            Manage employees
+          <Button href="/dashboard/team" variant="secondary" icon={Users}>
+            Manage team
           </Button>
           {user?.role === "admin" ? (
             <Button
