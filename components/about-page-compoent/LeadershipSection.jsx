@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchLeaders } from "@/lib/api/leaders";
 import Loading from "@/components/shared/Loading";
 
@@ -64,10 +64,15 @@ export default function LeadershipSection() {
   const reduceMotion = useReducedMotion();
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? members : members.slice(0, 5);
-  const featured = visible.slice(0, 2);
-  const rest = visible.slice(2);
+  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState(0);
+  const [perView, setPerView] = useState(1);
+  const trackRef = useRef(null);
+  const touchStartX = useRef(0);
+  const featured = members.slice(0, 2);
+  const rest = members.slice(2);
+  const maxIndex = Math.max(0, rest.length - perView);
+  const safeIndex = Math.min(index, maxIndex);
 
   useEffect(() => {
     let isMounted = true;
@@ -84,6 +89,37 @@ export default function LeadershipSection() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    const update = () => {
+      const track = trackRef.current;
+      const card = track?.querySelector("[data-carousel-card]");
+      const gap = track ? parseFloat(window.getComputedStyle(track).columnGap) || 24 : 24;
+      setStep(card ? card.getBoundingClientRect().width + gap : 0);
+      setPerView(window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1);
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [loading, rest.length]);
+
+  const moveCarousel = (direction) => {
+    if (maxIndex === 0) return;
+    setIndex((current) => {
+      const base = Math.min(current, maxIndex);
+      return (base + direction + maxIndex + 1) % (maxIndex + 1);
+    });
+  };
+
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (event) => {
+    const delta = event.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(delta) > 40) moveCarousel(delta < 0 ? 1 : -1);
+  };
 
   return (
     <section className="relative isolate overflow-hidden bg-[#0b1728] py-16 text-white sm:py-20 lg:py-24" aria-labelledby="leadership-heading">
@@ -159,39 +195,59 @@ export default function LeadershipSection() {
                 ))}
           </div>
 
-          <div className="mx-auto mt-9 grid max-w-4xl grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12 md:mt-12 md:grid-cols-3">
-            {loading
-              ? null
-              : rest.map((member, index) => (
-                  <ProfileCard
-                    key={member._id || member.name}
-                    id={member._id || member.name}
-                    name={member.name}
-                    title={member.title}
-                    image={member.image}
-                    objectPosition={member.objectPosition || "center 40%"}
-                    index={index + 2}
-                    reduceMotion={reduceMotion}
-                  />
-                 ))}
-           </div>
-
-           {!loading && members.length > 5 ? (
-             <div className="mt-10 flex justify-center">
-               <button
-                 type="button"
-                 onClick={() => setShowAll((current) => !current)}
-                 aria-expanded={showAll}
-                 className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:border-blue-300 hover:bg-white/10"
-               >
-                 {showAll ? "Show less" : "View more members"}
-                 <ChevronDown
-                   aria-hidden="true"
-                   className={`h-4 w-4 transition-transform ${showAll ? "rotate-180" : ""}`}
-                 />
-               </button>
-             </div>
-           ) : null}
+          {rest.length > 0 ? (
+            <div className="relative mx-auto mt-9 max-w-4xl md:mt-12">
+              {rest.length > 3 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => moveCarousel(-1)}
+                    aria-label="Previous team members"
+                    className="absolute -left-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#0b1728]/90 text-white shadow-lg transition hover:border-blue-300 hover:bg-[#12233e] sm:-left-5"
+                  >
+                    <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveCarousel(1)}
+                    aria-label="Next team members"
+                    className="absolute -right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#0b1728]/90 text-white shadow-lg transition hover:border-blue-300 hover:bg-[#12233e] sm:-right-5"
+                  >
+                    <ChevronRight aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                </>
+              ) : null}
+              <div
+                className="overflow-hidden"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
+                <div
+                  ref={trackRef}
+                  className="flex gap-x-6 transition-transform duration-500 ease-out sm:gap-x-8 motion-reduce:transition-none"
+                  style={{ transform: `translateX(-${safeIndex * step}px)` }}
+                >
+                  {rest.map((member, index) => (
+                    <div
+                      key={member._id || member.name}
+                      data-carousel-card
+                      className="w-full shrink-0 sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.333rem)]"
+                    >
+                      <ProfileCard
+                        id={member._id || member.name}
+                        name={member.name}
+                        title={member.title}
+                        image={member.image}
+                        objectPosition={member.objectPosition || "center 40%"}
+                        index={index + 2}
+                        reduceMotion={reduceMotion}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
          </div>
          </div>
       </div>

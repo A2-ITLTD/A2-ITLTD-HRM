@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 import Loading from "@/components/shared/Loading";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
@@ -31,15 +31,23 @@ function getImageTitle(resource) {
   return title.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "");
 }
 
+function getVideoPoster(url) {
+  return String(url)
+    .replace("/upload/", "/upload/so_0/")
+    .replace(/\.[^.]+(?=\?|$)/, ".jpg");
+}
+
 export default function CompanyGallery() {
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [activeIndex, setActiveIndex] = useState(null);
+  const [playingIndex, setPlayingIndex] = useState(null);
   const [previewPosition, setPreviewPosition] = useState(null);
   const [gridWidth, setGridWidth] = useState(0);
   const galleryGridRef = useRef(null);
   const masonryGridRef = useRef(null);
+  const previewVideoRef = useRef(null);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -68,6 +76,8 @@ export default function CompanyGallery() {
             return {
               id: resource.public_id,
               src: resource.secure_url,
+              type: resource.resource_type === "video" ? "video" : "image",
+              poster: getVideoPoster(resource.secure_url),
               width: resource.width || 4,
               height: resource.height || 3,
               title,
@@ -90,16 +100,24 @@ export default function CompanyGallery() {
     };
   }, []);
 
+  useEffect(() => {
+    if (playingIndex !== null && previewVideoRef.current) {
+      previewVideoRef.current.play().catch(() => {});
+    }
+  }, [playingIndex, activeIndex]);
+
   if (loading) return <Loading label="Loading gallery…" compact />;
   if (images.length === 0) return null;
 
   const visibleImages = images.slice(0, visibleCount);
+  const activeImage = activeIndex === null ? null : visibleImages[activeIndex];
   const gridGap = 12;
   const columnWidth = (gridWidth - gridGap * 3) / 4;
   const masonryRowHeight = Math.max(48, columnWidth * 0.7);
 
   const activatePreview = (index, event) => {
     setActiveIndex(index);
+    setPlayingIndex((current) => (current === index ? current : null));
     const galleryBounds = galleryGridRef.current?.getBoundingClientRect();
     const imageBounds = event.currentTarget.getBoundingClientRect();
     if (galleryBounds && imageBounds) {
@@ -125,6 +143,7 @@ export default function CompanyGallery() {
 
   const clearPreview = () => {
     setActiveIndex(null);
+    setPlayingIndex(null);
     setPreviewPosition(null);
   };
 
@@ -165,26 +184,54 @@ export default function CompanyGallery() {
               <button
                 key={image.id}
                 type="button"
-                aria-label={`Preview gallery image: ${image.title}`}
+                aria-label={`${image.type === "video" ? "Play video" : "Preview gallery image"}: ${image.title}`}
                 onMouseEnter={(event) => activatePreview(index, event)}
                 onFocus={(event) => activatePreview(index, event)}
-                onClick={(event) => activatePreview(index, event)}
-                className={`group col-span-1 row-span-2 block min-h-0 w-full overflow-hidden rounded-xl bg-[#f5f7fa] text-left shadow-[0_10px_24px_-18px_rgba(23,32,51,0.35)] outline-none ring-1 ring-slate-200/70 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#2563eb] ${galleryTileSizes[index % galleryTileSizes.length]}`}
+                onClick={(event) => {
+                  activatePreview(index, event);
+                  if (image.type === "video") setPlayingIndex(index);
+                }}
+                className={`group relative col-span-1 row-span-2 block min-h-0 w-full overflow-hidden rounded-xl bg-[#f5f7fa] text-left shadow-[0_10px_24px_-18px_rgba(23,32,51,0.35)] outline-none ring-1 ring-slate-200/70 transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#2563eb] ${galleryTileSizes[index % galleryTileSizes.length]}`}
               >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
+                {image.type === "video" ? (
+                  <>
+                    <video
+                      src={image.src}
+                      poster={image.poster}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onMouseEnter={(event) => {
+                        const video = event.currentTarget;
+                        video.muted = true;
+                        video.play().catch(() => {});
+                      }}
+                      onMouseLeave={(event) => event.currentTarget.pause()}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="pointer-events-none absolute inset-0 grid place-items-center">
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
+                        <Play aria-hidden="true" className="h-5 w-5 fill-current" />
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                )}
               </button>
             ))}
           </div>
 
           <AnimatePresence>
-            {activeIndex !== null && visibleImages[activeIndex] && (
+            {activeImage && (
               <motion.div
-                key={visibleImages[activeIndex].id}
+                key={activeImage.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -197,16 +244,33 @@ export default function CompanyGallery() {
                   exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.98 }}
                   transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
                   style={previewPosition || undefined}
-                  className="absolute overflow-hidden rounded-xl border-[3px] border-white bg-[#172033] shadow-[0_20px_48px_-20px_rgba(23,32,51,0.45)] sm:rounded-2xl sm:border-4"
+                  className={`absolute overflow-hidden rounded-xl border-[3px] border-white bg-[#172033] shadow-[0_20px_48px_-20px_rgba(23,32,51,0.45)] sm:rounded-2xl sm:border-4 ${
+                    activeImage.type === "video" && playingIndex === activeIndex ? "pointer-events-auto" : ""
+                  }`}
                 >
-                  <img
-                    src={visibleImages[activeIndex].src}
-                    alt={visibleImages[activeIndex].alt}
-                    className="h-full w-full object-contain"
-                  />
-                  {visibleImages[activeIndex].description && (
-                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#172033]/90 to-transparent px-3 pb-3 pt-8 text-xs leading-5 text-white sm:px-4 sm:pb-4">
-                      {visibleImages[activeIndex].description}
+                  {activeImage.type === "video" ? (
+                    <video
+                      ref={previewVideoRef}
+                      src={activeImage.src}
+                      poster={activeImage.poster}
+                      controls={playingIndex === activeIndex}
+                      autoPlay
+                      muted={playingIndex !== activeIndex}
+                      loop={playingIndex !== activeIndex}
+                      playsInline
+                      className="h-full w-full bg-black object-contain"
+                      onEnded={() => setPlayingIndex(null)}
+                    />
+                  ) : (
+                    <img
+                      src={activeImage.src}
+                      alt={activeImage.alt}
+                      className="h-full w-full object-contain"
+                    />
+                  )}
+                  {activeImage.description && (
+                    <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#172033]/90 to-transparent px-3 pb-3 pt-8 text-xs leading-5 text-white sm:px-4 sm:pb-4">
+                      {activeImage.description}
                     </figcaption>
                   )}
                 </motion.figure>
@@ -218,7 +282,7 @@ export default function CompanyGallery() {
         {images.length > INITIAL_VISIBLE && (
           <div className="mt-8 flex flex-col items-center gap-3">
             <p className="text-sm text-slate-500">
-              Showing {visibleImages.length} of {images.length} images
+              Showing {visibleImages.length} of {images.length} items
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {visibleCount > INITIAL_VISIBLE && (

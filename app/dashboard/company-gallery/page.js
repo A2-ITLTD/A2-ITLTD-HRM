@@ -186,7 +186,7 @@ export default function CompanyGalleryPage() {
     const formData = new FormData();
     formData.append("image", file);
 
-    const response = await fetch(`${API}/api/upload/image/gallery`, {
+    const response = await fetch(`${API}/api/upload/gallery/media`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: formData,
@@ -222,7 +222,7 @@ export default function CompanyGalleryPage() {
       clearSelected();
       await fetchResources();
 
-      if (succeeded) toast.success(`${succeeded} image(s) uploaded.`);
+      if (succeeded) toast.success(`${succeeded} file(s) uploaded.`);
       if (failed.length) {
         toast.error(`Failed to upload: ${failed.join(", ")}`);
       }
@@ -233,11 +233,12 @@ export default function CompanyGalleryPage() {
   };
 
   const handleDelete = async (resource) => {
-    if (!window.confirm("Delete this image from the company gallery?")) return;
+    if (!window.confirm("Delete this file from the company gallery?")) return;
 
     try {
+      const resourceType = resource.resource_type === "video" ? "video" : "image";
       const response = await fetch(
-        `${API}/api/upload/portfolio?publicId=${encodeURIComponent(resource.public_id)}`,
+        `${API}/api/upload/portfolio?publicId=${encodeURIComponent(resource.public_id)}&type=${resourceType}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
@@ -245,7 +246,7 @@ export default function CompanyGalleryPage() {
       );
 
       if (!response.ok) {
-        toast.error("Could not delete the image.");
+        toast.error("Could not delete the file.");
         return;
       }
 
@@ -257,10 +258,10 @@ export default function CompanyGalleryPage() {
           pinnedOrder.filter((id) => id !== resource.public_id),
         );
       }
-      toast.success("Image deleted.");
+      toast.success("File deleted.");
     } catch (error) {
       console.error("Delete failed:", error);
-      toast.error("Could not delete the image.");
+      toast.error("Could not delete the file.");
     }
   };
 
@@ -318,13 +319,13 @@ export default function CompanyGalleryPage() {
       />
 
       <Card
-        title="Upload images"
-        description="Images are stored in the a2it/gallery folder. You can select multiple files."
+        title="Upload images & videos"
+        description="Files are stored in the a2it/gallery folder. You can select multiple images or videos."
       >
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
           className="hidden"
           onChange={handleFilesSelected}
@@ -337,7 +338,7 @@ export default function CompanyGalleryPage() {
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
           >
-            Choose images
+            Choose files
           </Button>
           {selectedFiles.length ? (
             <Button
@@ -363,7 +364,7 @@ export default function CompanyGalleryPage() {
         {selectedFiles.length ? (
           <div className="mt-5">
             <p className="mb-3 text-sm font-medium text-slate-700">
-              {selectedFiles.length} image(s) ready to upload
+              {selectedFiles.length} file(s) ready to upload
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
               {selectedFiles.map((item) => (
@@ -371,11 +372,20 @@ export default function CompanyGalleryPage() {
                   key={item.url}
                   className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                 >
-                  <img
-                    src={item.url}
-                    alt={item.file.name}
-                    className="h-24 w-full object-cover"
-                  />
+                  {item.file.type.startsWith("video/") ? (
+                    <video
+                      src={item.url}
+                      muted
+                      preload="metadata"
+                      className="h-24 w-full object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={item.url}
+                      alt={item.file.name}
+                      className="h-24 w-full object-cover"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => removeSelected(item)}
@@ -397,8 +407,8 @@ export default function CompanyGalleryPage() {
       </Card>
 
       <Card
-        title="Gallery images"
-        description="Pin images to show them first on the site, then use the arrows to set their order."
+        title="Gallery media"
+        description="Pin images or videos to show them first on the site, then use the arrows to set their order."
         actions={
           <>
             <Badge tone="blue">{pinnedOrder.length} pinned</Badge>
@@ -413,7 +423,7 @@ export default function CompanyGalleryPage() {
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search images..."
+            placeholder="Search media..."
             className="pl-9"
           />
         </div>
@@ -423,11 +433,11 @@ export default function CompanyGalleryPage() {
         ) : filteredResources.length === 0 ? (
           <EmptyState
             icon={Upload}
-            title={resources.length ? "No matching images" : "No gallery images yet"}
+            title={resources.length ? "No matching media" : "No gallery media yet"}
             description={
               resources.length
                 ? "Try a different search term."
-                : "Upload your first image above to start the gallery."
+                : "Upload your first image or video above to start the gallery."
             }
           />
         ) : (
@@ -445,12 +455,26 @@ export default function CompanyGalleryPage() {
                       : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
-                  <div className="aspect-[16/10] bg-slate-100">
-                    <img
-                      src={resource.secure_url}
-                      alt={resource.public_id}
-                      className="h-full w-full object-cover"
-                    />
+                  <div className="relative aspect-[16/10] bg-slate-100">
+                    {resource.resource_type === "video" ? (
+                      <>
+                        <video
+                          src={resource.secure_url}
+                          muted
+                          preload="metadata"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                          Video
+                        </span>
+                      </>
+                    ) : (
+                      <img
+                        src={resource.secure_url}
+                        alt={resource.public_id}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
                   </div>
                   <div className="space-y-2 p-3">
                     <div className="flex items-center justify-between gap-2">

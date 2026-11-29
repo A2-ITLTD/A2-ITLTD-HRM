@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Mail, Minus, Plus, MapPin, Phone } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTwitter, FaYoutube } from "react-icons/fa";
 import Logo from "./Logo";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
@@ -12,6 +12,7 @@ const Footer = () => {
   const pathname = usePathname();
   const site = useSiteSettings();
   const networkCanvasRef = useRef(null);
+  const [showMore, setShowMore] = useState(false);
   const telHref = `tel:${(site.phone || "").replace(/[^+\d]/g, "")}`;
 
   useEffect(() => {
@@ -98,12 +99,13 @@ const Footer = () => {
         ["eCommerce", "/services/e-commerce"],
         ["Mobile Apps", "/services/mobile-app"],
         ["AI & Automation", "/contact?service=ai-automation"],
-        ["SEO & Digital Growth", "/services/seo"],
-        ["ERP & Business Systems", "/services/erp"],
+        ["SEO & Digital Growth", "/services/seo", true],
+        ["ERP & Business Systems", "/services/erp", true],
       ],
     },
     {
       title: "Solutions",
+      extra: true,
       links: [
         ["Web Platforms", "/contact?service=custom-web-development"],
         ["Commerce & Marketplaces", "/services/e-commerce"],
@@ -182,21 +184,38 @@ const Footer = () => {
             </div>
           </div>
 
-          {columns.map(({ title, links }) => (
-            <nav key={title} aria-label={title} className="border-t border-white/15 pt-6 sm:border-t-0 sm:pt-0 lg:col-span-2 lg:border-l lg:border-white/15 lg:pl-6">
-              <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white/75">{title}</h2>
-              <ul className="mt-4 space-y-3">
-                {links.map(([label, href]) => (
-                  <li key={label}>
-                    <Link href={href} className="group inline-flex items-center gap-1.5 text-base text-slate-300 transition-colors hover:text-white">
-                      {label}
-                      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 -translate-y-0.5 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" strokeWidth={2} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
+          {columns
+            .filter(({ extra }) => showMore || !extra)
+            .map(({ title, links }) => (
+              <nav key={title} aria-label={title} className="border-t border-white/15 pt-6 sm:border-t-0 sm:pt-0 lg:col-span-2 lg:border-l lg:border-white/15 lg:pl-6">
+                <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white/75">{title}</h2>
+                <ul className="mt-4 space-y-3">
+                  {links
+                    .filter(([, , extra]) => showMore || !extra)
+                    .map(([label, href]) => (
+                      <li key={label}>
+                        <Link href={href} className="group inline-flex items-center gap-1.5 text-base text-slate-300 transition-colors hover:text-white">
+                          {label}
+                          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 -translate-y-0.5 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" strokeWidth={2} />
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </nav>
+            ))}
+        </div>
+
+        <div className="mt-8 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowMore((value) => !value)}
+            aria-expanded={showMore}
+            aria-label={showMore ? "Show fewer footer links" : "Show more footer links"}
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-cyan-300 hover:bg-white/10 hover:text-white"
+          >
+            {showMore ? <Minus aria-hidden="true" className="h-4 w-4" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
+            {showMore ? "Show less" : "Show more"}
+          </button>
         </div>
 
         <div className="mt-10 flex flex-col gap-5 border-t border-white/15 pt-6 sm:flex-row sm:items-center sm:justify-between">

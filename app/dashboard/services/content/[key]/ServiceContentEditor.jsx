@@ -204,7 +204,7 @@ export default function ServiceContentEditor() {
           className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${enabled ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-slate-200 text-slate-600 hover:bg-slate-300"}`}
         >
           <span className={`h-2 w-2 rounded-full ${enabled ? "bg-white" : "bg-slate-500"}`} />
-          {enabled ? "Visible on page" : "Hidden — click to show"}
+          {enabled ? field.onLabel || "Visible on page" : field.offLabel || "Hidden — click to show"}
         </button>
       );
     }

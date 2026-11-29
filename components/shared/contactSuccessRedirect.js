@@ -1,4 +1,4 @@
-export const THANK_YOU_DELAY_MS = 6000;
+export const THANK_YOU_DELAY_MS = 12000;
 
 const STORAGE_KEY = "thankYouReturnTo";
 
@@ -7,7 +7,7 @@ export const redirectToThankYou = (router) => {
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     try {
       sessionStorage.setItem(STORAGE_KEY, currentUrl);
-    } catch (e) {
+    } catch {
       // ignore storage errors
     }
   }
@@ -20,7 +20,7 @@ export const getReturnToFromStorage = () => {
   try {
     const v = sessionStorage.getItem(STORAGE_KEY);
     return v || "/";
-  } catch (e) {
+  } catch {
     return "/";
   }
 };

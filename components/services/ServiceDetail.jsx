@@ -57,13 +57,30 @@ export default function ServiceDetail({ service, slug, related = [] }) {
       .split(/[\n,]/)
       .map((item) => item.trim())
       .filter(Boolean);
+  const packages = list(content.packages);
+  const middlePackageIndex = Math.floor((packages.length - 1) / 2);
 
   return (
     <main className="min-h-screen bg-[#f5f7fa] text-[#172033]">
       <section className="relative isolate overflow-hidden bg-[#07111f] text-white">
+        {service.image ? (
+          <>
+            <div
+              role="img"
+              aria-label={service.title}
+              className="pointer-events-none absolute inset-0 bg-cover bg-center lg:left-auto lg:w-[55%]"
+              style={{
+                backgroundImage: `url("${service.image}")`,
+                maskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 10%, #000 30%)",
+                WebkitMaskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 10%, #000 30%)",
+              }}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07111f] via-[#07111f]/85 to-[#07111f]/50 lg:via-[#07111f]/35 lg:to-transparent" />
+          </>
+        ) : null}
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[32rem] w-[32rem] rounded-full bg-blue-600/20 blur-[110px]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] bg-[linear-gradient(rgba(255,255,255,0.65)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.65)_1px,transparent_1px)] bg-[size:72px_72px]" />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-20">
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-20">
           <motion.div
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 22 }}
             animate={{ opacity: 1, y: 0 }}
@@ -91,12 +108,17 @@ export default function ServiceDetail({ service, slug, related = [] }) {
             initial={{ opacity: 0, x: shouldReduceMotion ? 0 : 24, scale: shouldReduceMotion ? 1 : 0.98 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: 0.12, ease: "easeOut" }}
-            className="relative mx-auto w-full max-w-[520px]"
+            className={service.image ? "relative mx-auto w-full max-w-[520px] lg:hidden" : "relative mx-auto w-full max-w-[520px]"}
           >
             <div aria-hidden="true" className="pointer-events-none absolute -inset-8 -z-10 rounded-full bg-blue-600/20 blur-3xl" />
             <div className="service-hero-float overflow-hidden rounded-2xl border border-white/15 bg-[#0b1830] p-2 shadow-2xl shadow-black/40">
               {service.image ? (
-                <img src={service.image} alt={service.title} className="aspect-[16/10] w-full rounded-xl object-cover" />
+                <div
+                  role="img"
+                  aria-label={service.title}
+                  className="aspect-[16/10] w-full rounded-xl bg-cover bg-center"
+                  style={{ backgroundImage: `url("${service.image}")` }}
+                />
               ) : (
                 <div className="grid aspect-[16/10] place-items-center rounded-xl bg-[radial-gradient(ellipse_at_75%_25%,rgba(37,99,235,0.35),transparent_45%),linear-gradient(135deg,#0d1b33,#172a4d)] p-5 sm:p-7">
                   <div className="w-full max-w-[360px] rounded-2xl border border-white/15 bg-white/[0.06] p-5 shadow-2xl shadow-black/30">
@@ -191,7 +213,7 @@ export default function ServiceDetail({ service, slug, related = [] }) {
         </section>
       )}
 
-      {content.packagesVisible && list(content.packages).length > 0 && (
+      {content.packagesVisible && packages.length > 0 && (
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14 lg:px-10">
           <Reveal>
             <Eyebrow>Packages</Eyebrow>
@@ -199,9 +221,15 @@ export default function ServiceDetail({ service, slug, related = [] }) {
             {content.packagesIntro && <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{content.packagesIntro}</p>}
           </Reveal>
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {list(content.packages).map((item, index) => (
+            {packages.map((item, index) => (
               <Reveal key={`${item.name}-${index}`} delay={index * 0.05}>
-                <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                <div
+                  className={`relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-md ${
+                    content.highlightMiddlePackage && packages.length > 1 && index === middlePackageIndex
+                      ? "border-2 border-blue-600 ring-4 ring-blue-100 md:-translate-y-1 md:shadow-lg"
+                      : "border border-slate-200 hover:border-blue-200"
+                  }`}
+                >
                   {item.badge ? (
                     <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 overflow-hidden rounded-tr-2xl">
                       <div
