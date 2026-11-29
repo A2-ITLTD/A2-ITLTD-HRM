@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Play } from "lucide-react";
 import Loading from "@/components/shared/Loading";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 const INITIAL_VISIBLE = 12;
@@ -38,8 +39,6 @@ function getVideoPoster(url) {
 }
 
 export default function CompanyGallery() {
-  const [images, setImages] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [activeIndex, setActiveIndex] = useState(null);
   const [playingIndex, setPlayingIndex] = useState(null);
@@ -58,47 +57,27 @@ export default function CompanyGallery() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    const loadGallery = async () => {
-      try {
-        const response = await fetch(`${API_BASE}/api/upload/gallery`);
-        const contentType = response.headers.get("content-type") || "";
-        if (!response.ok || !contentType.includes("application/json")) return;
-
-        const data = await response.json();
-        if (!active) return;
-
-        setImages(
-          (data.resources || []).map((resource) => {
-            const title = getImageTitle(resource);
-            return {
-              id: resource.public_id,
-              src: resource.secure_url,
-              type: resource.resource_type === "video" ? "video" : "image",
-              poster: getVideoPoster(resource.secure_url),
-              width: resource.width || 4,
-              height: resource.height || 3,
-              title,
-              alt: title,
-              description: resource.context?.custom?.description || "",
-            };
-          }),
-        );
-        setVisibleCount(INITIAL_VISIBLE);
-      } catch (error) {
-        console.error("Failed to load company gallery:", error);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    loadGallery();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: images, loading } = useCachedData(
+    "company-gallery",
+    async () => {
+      const data = await cachedFetchJson(`${API_BASE}/api/upload/gallery`);
+      return (data.resources || []).map((resource) => {
+        const title = getImageTitle(resource);
+        return {
+          id: resource.public_id,
+          src: resource.secure_url,
+          type: resource.resource_type === "video" ? "video" : "image",
+          poster: getVideoPoster(resource.secure_url),
+          width: resource.width || 4,
+          height: resource.height || 3,
+          title,
+          alt: title,
+          description: resource.context?.custom?.description || "",
+        };
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (playingIndex !== null && previewVideoRef.current) {

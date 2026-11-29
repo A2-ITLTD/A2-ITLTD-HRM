@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Check, Copy, Image as ImageIcon, Plus, Share2 } from "lucide-react";
 import { FaFacebookF, FaWhatsapp } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import Loading from "@/components/shared/Loading";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 
 
@@ -90,54 +91,26 @@ function AccordionItem({ item }) {
 }
 
 export default function BlogDetailClient({ slug }) {
-  const [blog, setBlog] = useState(null);
-  const [relatedBlogs, setRelatedBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data, loading, error } = useCachedData(
+    `blog-detail:${slug}`,
+    async () => {
+      const blogData = await cachedFetchJson(`${API}/api/blog/${slug}`);
+      let related = [];
+      try {
+        const relData = await cachedFetchJson(
+          `${API}/api/blog/${slug}/related?limit=3`,
+        );
+        related = relData.blogs || relData.relatedPosts || [];
+      } catch {}
+      return { blog: blogData.blog || blogData.post || null, related };
+    },
+    { blog: null, related: [] },
+  );
+  const blog = data.blog;
+  const relatedBlogs = data.related;
   const [lightboxImage, setLightboxImage] = useState(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-
-  useEffect(() => {
-    if (!slug) return;
-
-    const fetchBlog = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const resp = await fetch(`${API}/api/blog/${slug}`);
-        const data = await resp.json();
-
-        if (!resp.ok) {
-          throw new Error(data.error || "Blog not found");
-        }
-
-        // API returns both 'blog' and 'post' for compatibility
-        const blogData = data.blog || data.post;
-        setBlog(blogData);
-
-        // Fetch related blogs
-        try {
-          const relResp = await fetch(
-            `${API}/api/blog/${slug}/related?limit=3`,
-          );
-          if (relResp.ok) {
-            const relData = await relResp.json();
-            setRelatedBlogs(relData.blogs || relData.relatedPosts || []);
-          }
-        } catch (relError) {
-          console.error("Error fetching related blogs:", relError);
-        }
-      } catch (err) {
-        console.error("Error fetching blog:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBlog();
-  }, [slug]);
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);

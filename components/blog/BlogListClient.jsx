@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, Code2, Lightbulb, Searc
 import { motion, useReducedMotion } from "framer-motion";
 import LaunchCTA from "@/components/home-page-components/LaunchCTA";
 import Loading from "@/components/shared/Loading";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const BLOGS_PER_PAGE = 9;
@@ -145,8 +146,22 @@ function HeroArticleCard({ blog, compact = false }) {
 
 export default function BlogListClient() {
   const [blogs, setBlogs] = useState([]);
-  const [featuredBlogs, setFeaturedBlogs] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const { data: featuredBlogs } = useCachedData(
+    "blog-featured",
+    async () => {
+      const data = await cachedFetchJson(`${API}/api/blog?featured=true&limit=1`);
+      return data.data || data.blogs || [];
+    },
+    [],
+  );
+  const { data: categories } = useCachedData(
+    "blog-categories",
+    async () => {
+      const data = await cachedFetchJson(`${API}/api/blog/categories`);
+      return data.categories || [];
+    },
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -163,38 +178,6 @@ export default function BlogListClient() {
   useEffect(() => {
     const tag = new URLSearchParams(window.location.search).get("tag");
     if (tag) setTagFilter(tag);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchFeatured = async () => {
-      try {
-        const response = await fetch(`${API}/api/blog?featured=true&limit=1`, { signal: controller.signal });
-        if (!response.ok) return;
-        const data = await response.json();
-        setFeaturedBlogs(data.data || data.blogs || []);
-      } catch (fetchError) {
-        if (fetchError.name !== "AbortError") console.error("Failed to load featured article:", fetchError);
-      }
-    };
-    fetchFeatured();
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch(`${API}/api/blog/categories`, { signal: controller.signal });
-        if (!response.ok) return;
-        const data = await response.json();
-        setCategories(data.categories || []);
-      } catch (fetchError) {
-        if (fetchError.name !== "AbortError") console.error("Failed to load blog categories:", fetchError);
-      }
-    };
-    fetchCategories();
-    return () => controller.abort();
   }, []);
 
   useEffect(() => {

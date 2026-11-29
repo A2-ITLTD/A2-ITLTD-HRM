@@ -14,6 +14,7 @@ import { cleanDescription } from "@/lib/servicesFallback";
 import { SOLUTION_COLUMNS, buildSolutionGroups } from "@/lib/solutions";
 import { fetchSolutions } from "@/lib/api/solutions";
 import { fetchSolutionGroups } from "@/lib/api/solutionGroups";
+import { useCachedData } from "@/lib/useCachedData";
 
 const FALLBACK_SERVICES = [
   { title: "E-Commerce", path: "/services/e-commerce", icon: "FaCartShopping" },
@@ -137,62 +138,53 @@ export default function Navbar() {
   const isHomePage = pathname === "/";
   const navRef = useRef(null);
   const closeTimer = useRef(null);
-  const [services, setServices] = useState([...FALLBACK_SERVICES]);
+  const { data: services } = useCachedData(
+    "nav-services",
+    async () => {
+      const data = await fetchPublicServices();
+      if (data.length === 0) return null;
+      const combined = data
+        .filter((service) => service.showInMenu !== false)
+        .map(({ title, path, icon, description, category, order }) => ({ title, path, icon, description, category, order }));
+      const seenTitles = new Set();
+      return combined.filter((service) => {
+        const titleKey = service.title?.trim().toLowerCase();
+        if (!titleKey || seenTitles.has(titleKey)) return false;
+        seenTitles.add(titleKey);
+        return true;
+      });
+    },
+    FALLBACK_SERVICES,
+  );
   const [openDesktopMenu, setOpenDesktopMenu] = useState(null);
   const [openMobileMenu, setOpenMobileMenu] = useState(null);
   const [selectedServiceGroup, setSelectedServiceGroup] = useState("development");
   const [serviceDirection, setServiceDirection] = useState(1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [solutionColumns, setSolutionColumns] = useState(SOLUTION_COLUMNS);
+  const { data: solutionColumns } = useCachedData(
+    "nav-solutions",
+    async () => {
+      const [items, groups] = await Promise.all([
+        fetchSolutions(),
+        fetchSolutionGroups(),
+      ]);
+      if (!Array.isArray(items) || items.length === 0) return null;
+      return buildSolutionGroups(items, groups).map((group) => ({
+        title: group.navTitle,
+        items: group.items.map((item) => ({
+          title: item.title,
+          description: item.description,
+          path: `/solutions/#${item.key}`,
+        })),
+      }));
+    },
+    SOLUTION_COLUMNS,
+  );
   const reduceMotion = useReducedMotion();
   const isHomeHero = isHomePage && !isScrolled;
 
   const hideNavbar = pathname === "/promotions/website/";
-
-  useEffect(() => {
-    let active = true;
-    fetchPublicServices().then((data) => {
-      if (active && data.length > 0) {
-        const combined = data
-          .filter((service) => service.showInMenu !== false)
-          .map(({ title, path, icon, description, category, order }) => ({ title, path, icon, description, category, order }));
-        const seenTitles = new Set();
-        setServices(combined.filter((service) => {
-          const titleKey = service.title?.trim().toLowerCase();
-          if (!titleKey || seenTitles.has(titleKey)) return false;
-          seenTitles.add(titleKey);
-          return true;
-        }));
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      fetchSolutions({ signal: controller.signal }),
-      fetchSolutionGroups({ signal: controller.signal }),
-    ])
-      .then(([items, groups]) => {
-        if (!Array.isArray(items) || items.length === 0) return;
-        setSolutionColumns(
-          buildSolutionGroups(items, groups).map((group) => ({
-            title: group.navTitle,
-            items: group.items.map((item) => ({
-              title: item.title,
-              description: item.description,
-              path: `/solutions/#${item.key}`,
-            })),
-          })),
-        );
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 10);

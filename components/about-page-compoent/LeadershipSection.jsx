@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchLeaders } from "@/lib/api/leaders";
 import Loading from "@/components/shared/Loading";
+import { useCachedData } from "@/lib/useCachedData";
 
 const waveDots = [];
 for (let row = 0; row < 25; row += 1) {
@@ -62,8 +63,7 @@ function ProfileCard({ name, title, image, objectPosition = "center top", index,
 
 export default function LeadershipSection() {
   const reduceMotion = useReducedMotion();
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: members, loading } = useCachedData("leaders", fetchLeaders, []);
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState(0);
   const [perView, setPerView] = useState(1);
@@ -73,22 +73,6 @@ export default function LeadershipSection() {
   const rest = members.slice(2);
   const maxIndex = Math.max(0, rest.length - perView);
   const safeIndex = Math.min(index, maxIndex);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    fetchLeaders()
-      .then((data) => {
-        if (isMounted) setMembers(data);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     const update = () => {

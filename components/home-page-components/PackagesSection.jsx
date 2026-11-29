@@ -1,35 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function PackagesSection() {
-  const [enabled, setEnabled] = useState(false);
-  const [packages, setPackages] = useState([]);
+  const { data } = useCachedData(
+    "home-packages",
+    async () => {
+      const [settings, packageData] = await Promise.all([
+        cachedFetchJson(`${API}/api/site-settings`),
+        cachedFetchJson(`${API}/api/promotional-packages`),
+      ]);
+      const list = packageData?.packages;
+      return {
+        enabled: Boolean(settings?.settings?.showPackagesOnHomepage),
+        packages: Array.isArray(list)
+          ? list.filter((item) => item.isActive !== false).slice(0, 3)
+          : [],
+      };
+    },
+    { enabled: false, packages: [] },
+  );
 
-  useEffect(() => {
-    Promise.all([
-      fetch(`${API}/api/site-settings`).then((response) =>
-        response.ok ? response.json() : null,
-      ),
-      fetch(`${API}/api/promotional-packages`, { cache: "no-store" }).then(
-        (response) => (response.ok ? response.json() : null),
-      ),
-    ])
-      .then(([settings, data]) => {
-        if (settings?.settings) {
-          setEnabled(Boolean(settings.settings.showPackagesOnHomepage));
-        }
-        const list = data?.packages;
-        if (Array.isArray(list)) {
-          setPackages(list.filter((item) => item.isActive !== false).slice(0, 3));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const enabled = data.enabled;
+  const packages = data.packages;
 
   if (!enabled || packages.length === 0) return null;
 

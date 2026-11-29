@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { sortServiceCategories } from "@/lib/serviceCategories";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 const categoryCopy = {
   ecommerce: "Commerce solutions for the way your customers shop and buy.",
@@ -30,39 +31,31 @@ function normalizeCategory(value) {
 
 export default function ServiceCapabilities() {
   const shouldReduceMotion = useReducedMotion();
-  const [services, setServices] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState("all");
   const [visibleCount, setVisibleCount] = useState(6);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
+  const { data, loading, error } = useCachedData(
+    "services-capabilities",
+    async () => {
+      const [serviceData, categoryData] = await Promise.all([
+        cachedFetchJson(`${process.env.NEXT_PUBLIC_API_URL}/api/services`),
+        cachedFetchJson(`${process.env.NEXT_PUBLIC_API_URL}/api/service-categories`),
+      ]);
+      if (!serviceData.success) {
+        throw new Error(serviceData.message || "Failed to load services");
+      }
+      return {
+        services: Array.isArray(serviceData.services) ? serviceData.services : [],
+        categories: sortServiceCategories(
+          Array.isArray(categoryData.categories) ? categoryData.categories : [],
+        ),
+      };
+    },
+    { services: [], categories: [] },
+  );
 
-    Promise.all([
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/services`).then((response) => response.json()),
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/service-categories`).then((response) => response.json()),
-    ])
-      .then(([serviceData, categoryData]) => {
-        if (!active) return;
-        if (!serviceData.success) throw new Error(serviceData.message || "Failed to load services");
-        setServices(Array.isArray(serviceData.services) ? serviceData.services : []);
-        setCategories(
-          sortServiceCategories(Array.isArray(categoryData.categories) ? categoryData.categories : []),
-        );
-      })
-      .catch((fetchError) => {
-        if (active) setError(fetchError.message || "Failed to load services");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const services = data.services;
+  const categories = data.categories;
 
   const categoryButtons = useMemo(
     () => {

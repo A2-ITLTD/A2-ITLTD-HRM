@@ -1,38 +1,26 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Loading from "@/components/shared/Loading";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 export default function ClientShowcase() {
-  const [logos, setLogos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: logos, loading } = useCachedData(
+    "client-logos",
+    async () => {
+      const data = await cachedFetchJson(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/client-logos`,
+      );
+      return (data.logos || [])
+        .map((logo) => ({ src: logo.image, name: logo.name || "" }))
+        .filter((logo) => logo.src);
+    },
+    [],
+  );
   const firstRow = logos.filter((_, index) => index % 2 === 0);
   const secondRow = logos.filter((_, index) => index % 2 === 1);
   const rows = secondRow.length ? [firstRow, secondRow] : [firstRow];
-
-  useEffect(() => {
-    let active = true;
-
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/client-logos`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!active || !Array.isArray(data?.logos)) return;
-        setLogos(
-          data.logos
-            .map((logo) => ({ src: logo.image, name: logo.name || "" }))
-            .filter((logo) => logo.src),
-        );
-      })
-      .catch((error) => console.error("Error fetching client logos:", error))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   return (
     <section className="overflow-hidden bg-slate-50 pb-14 pt-8 sm:pb-20 sm:pt-10">

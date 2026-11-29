@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext } from "react";
 import {
   DEFAULT_SITE_SETTINGS,
   withSiteDefaults,
 } from "@/lib/api/siteSettings";
+import { cachedFetchJson, useCachedData } from "@/lib/useCachedData";
 
 const SiteSettingsContext = createContext(DEFAULT_SITE_SETTINGS);
 
@@ -14,24 +15,16 @@ const SiteSettingsContext = createContext(DEFAULT_SITE_SETTINGS);
  * layout) so there is no flash of default content, then refreshes on mount.
  */
 export const SiteSettingsProvider = ({ children, initial }) => {
-  const [settings, setSettings] = useState(
+  const { data: settings } = useCachedData(
+    "site-settings",
+    async () => {
+      const data = await cachedFetchJson(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/site-settings`,
+      );
+      return data?.settings ? withSiteDefaults(data.settings) : null;
+    },
     initial ? withSiteDefaults(initial) : DEFAULT_SITE_SETTINGS,
   );
-
-  useEffect(() => {
-    let active = true;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/site-settings`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.settings) {
-          setSettings(withSiteDefaults(data.settings));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   return (
     <SiteSettingsContext.Provider value={settings}>
