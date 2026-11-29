@@ -15,6 +15,7 @@ const EMPTY = {
   faviconPublicId: "",
   email: "",
   phone: "",
+  whatsapp: "",
   address: "",
   latitude: "",
   longitude: "",
@@ -221,6 +222,13 @@ export default function WebsiteInfoPage() {
                 label="Phone"
                 value={form.phone}
                 onChange={(event) => set("phone", event.target.value)}
+                placeholder="+880 1846-937397"
+              />
+              <Input
+                id="site-whatsapp"
+                label="WhatsApp number"
+                value={form.whatsapp}
+                onChange={(event) => set("whatsapp", event.target.value)}
                 placeholder="+880 1846-937397"
               />
               <div className="sm:col-span-2">

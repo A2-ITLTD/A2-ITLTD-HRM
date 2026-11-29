@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   Award,
   BriefcaseBusiness,
+  Bot,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -164,6 +165,12 @@ const DashboardNav = () => {
           label: "Website Info",
           icon: Globe,
           href: "/dashboard/website-info",
+        },
+        {
+          id: "chatbot",
+          label: "Chatbot",
+          icon: Bot,
+          href: "/dashboard/chatbot",
         },
         {
           id: "page-images",

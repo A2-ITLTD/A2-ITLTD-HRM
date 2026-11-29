@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
+import FloatingChat from "@/components/shared/FloatingChat";
 
 export default function RouteAwareChrome({ children }) {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ export default function RouteAwareChrome({ children }) {
       <Navbar />
       {children}
       <Footer />
+      <FloatingChat />
     </div>
   );
 }

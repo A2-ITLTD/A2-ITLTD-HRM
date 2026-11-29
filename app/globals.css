@@ -291,7 +291,25 @@ select option {
   transform: translateX(100%);
 }
 
+.chat-bot-icon path[d="M15 13v2"],
+.chat-bot-icon path[d="M9 13v2"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  translate: var(--eye-x, 0px) var(--eye-y, 0px);
+  animation: chatBotEyeBlink 4.2s linear infinite;
+}
+
+@keyframes chatBotEyeBlink {
+  0%, 44%, 48%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(0.08); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .chat-bot-icon path[d="M15 13v2"],
+  .chat-bot-icon path[d="M9 13v2"] {
+    animation: none;
+  }
+
   .footer-glow-drift,
   .team-wave-motion,
   .team-wave-glow,
